@@ -25,13 +25,42 @@
   body{background:var(--bg);color:var(--ink);font-family:Georgia,'Times New Roman',serif;overflow:hidden}
   #wrap{display:flex;height:100vh;width:100vw}
   #graph{flex:1;position:relative;min-width:0}
+  #caption{position:absolute;top:16px;left:16px;z-index:20;max-width:310px;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:14px 16px 13px;box-shadow:0 4px 18px rgba(0,0,0,.09);
+    font-family:-apple-system,system-ui,sans-serif;font-size:11.8px;line-height:1.5;color:var(--ink)}
+  #caption.hidden{display:none}
+  #caption .cap-title{font-weight:700;font-size:13px;margin-bottom:6px;font-family:Georgia,serif}
+  #caption p{margin:7px 0}
+  #caption .cap-how{color:var(--muted);border-top:1px solid var(--line);padding-top:8px;margin-top:9px}
+  #caption b{font-weight:700}
+  #caption .d-spine{color:var(--ink)} #caption .d-gap{color:var(--gap)}
+  #caption .d-fills{color:var(--spine);font-weight:600} #caption .d-builds{color:var(--systems);font-weight:600}
+  #caption .d-crit{color:var(--gap);font-weight:600} #caption .d-ally{color:var(--procbody);font-weight:600}
+  #caption .d-exp{color:#c99a3a;font-weight:600}
+  #capClose{position:absolute;top:7px;right:9px;background:none;border:none;font-size:18px;line-height:1;
+    color:var(--muted);cursor:pointer;padding:0} #capClose:hover{color:var(--ink)}
+  #capReopen{position:absolute;top:16px;left:16px;z-index:20;display:none;
+    font-family:-apple-system,system-ui,sans-serif;font-size:11.5px;cursor:pointer;
+    background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 11px;color:var(--ink)}
+  #capReopen:hover{border-color:var(--muted)}
   svg{width:100%;height:100%;display:block;cursor:grab}
   svg:active{cursor:grabbing}
 </style>
 </head>
 <body>
 <div id="wrap">
-  <div id="graph"></div>
+  <div id="graph">
+    <div id="caption">
+      <button id="capClose" aria-label="Hide">&times;</button>
+      <div class="cap-title">What this map shows</div>
+      <p>The conceptual architecture of the paper <em>The Tetra-Somatic One Body</em>: its 62 sources, the author's own concepts that bind them, and the four gaps the argument fills.</p>
+      <p><b class="d-spine">&#9679; Black</b> = the author's own concepts (the spine). <b class="d-gap">&#9711; Red-ringed</b> = the gaps the paper fills. <b>Coloured</b> = the sources, grouped by literature vein.</p>
+      <p>Arrows read: <span class="d-fills">fills a gap</span> · <span class="d-builds">builds from</span> · <span class="d-crit">critiques</span> · <span class="d-ally">allied with</span> · <span class="d-exp">exposes a gap</span>.</p>
+      <p class="cap-how"><b>Hover</b> a node to trace its ties · <b>click</b> to pin details · use the <b>vein chips</b> to filter · <b>drag &amp; scroll</b> to explore. Full notes under &ldquo;About&rdquo;.</p>
+    </div>
+    <button id="capReopen">What this map shows</button>
+  </div>
 </div>
 
 <div id="about" aria-hidden="true">
@@ -635,6 +664,11 @@ document.getElementById('reset').onclick=()=>{
   svg.transition().duration(500).call(d3.zoom().transform, d3.zoomIdentity);
   sim.alpha(.5).restart();
 };
+
+// Caption box show/hide
+const capEl=document.getElementById('caption'), capReopen=document.getElementById('capReopen');
+document.getElementById('capClose').onclick=()=>{capEl.classList.add('hidden');capReopen.style.display='block';};
+capReopen.onclick=()=>{capEl.classList.remove('hidden');capReopen.style.display='none';};
 
 // About overlay
 const aboutEl=document.getElementById('about');
