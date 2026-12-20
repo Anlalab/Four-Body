@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>The Tetra-Somatic One Body — Conceptual Map</title>
-<meta name="claude:search" content="An interactive force-directed network map of the scholarly sources behind a conceptual organization-theory paper, showing how they cluster into four literature veins, how the author's own concepts build on or critique them, and which research gaps each concept fills. Users hover and click nodes to trace relations, filter by vein or relation type, and read notes. Resembles a citation graph or knowledge map.">
+<title>The Tetra-Somatic One Body — Conceptual Network</title>
+<meta name="claude:search" content="An interactive force-directed concept map for a conceptual organization-theory paper. Nodes are concepts: the author's own, the gaps the paper fills, and the key concept each cited source brings. Hovering a concept shows which source brought it and how it is used in the paper; relations run between concepts and into the gaps. Resembles a knowledge graph or argument map.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 // https://d3js.org v7.8.5 Copyright 2010-2023 Mike Bostock
@@ -12,11 +12,11 @@
 </script>
 <style>
   :root{
-    --bg:#faf9f7; --panel:#fff; --ink:#1a1a1a; --muted:#6b6b6b; --line:#e3e0da; --accent:#2a2a2a;
+    --bg:#faf9f7; --panel:#fff; --ink:#1a1a1a; --muted:#6b6b6b; --line:#e3e0da;
     --spine:#1a1a1a; --barad:#3d5a80; --embod:#9a6a4f; --procbody:#7a5c7e; --systems:#4f7a6a; --ethics:#a8574b; --process:#8a7a4f; --method:#5a6b8a; --gap:#c0392b;
   }
   @media (prefers-color-scheme:dark){
-    :root{--bg:#17161a; --panel:#201f24; --ink:#eceae6; --muted:#a09d97; --line:#34323a; --accent:#eceae6;
+    :root{--bg:#17161a; --panel:#201f24; --ink:#eceae6; --muted:#a09d97; --line:#34323a;
     --spine:#eceae6; --barad:#8ab0e0; --embod:#d6a884; --procbody:#c29fc6; --systems:#86c2a8; --ethics:#e0948a; --process:#cdb87f; --method:#9fb0d6; --gap:#f0776a;}
   }
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -25,10 +25,16 @@
   body{background:var(--bg);color:var(--ink);font-family:Georgia,'Times New Roman',serif;overflow:hidden}
   #wrap{display:flex;height:100vh;width:100vw}
   #graph{flex:1;position:relative;min-width:0}
-  #caption{position:absolute;top:16px;left:16px;z-index:20;max-width:310px;
-    background:var(--panel);border:1px solid var(--line);border-radius:10px;
-    padding:14px 16px 13px;box-shadow:0 4px 18px rgba(0,0,0,.09);
-    font-family:-apple-system,system-ui,sans-serif;font-size:11.8px;line-height:1.5;color:var(--ink)}
+  #verstamp{position:absolute;bottom:10px;right:14px;z-index:20;font-family:-apple-system,system-ui,sans-serif;font-size:10px;color:var(--muted);opacity:.75;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 8px}
+  svg{width:100%;height:100%;display:block;cursor:grab}
+  svg:active{cursor:grabbing}
+  .link{stroke-opacity:.4}
+  .node text{font-family:-apple-system,system-ui,sans-serif;pointer-events:none;fill:var(--ink)}
+  .node.dim{opacity:.12}
+  .link.dim{opacity:.05}
+  .ltext{font-family:-apple-system,system-ui,sans-serif;font-size:8.5px;fill:var(--muted);pointer-events:none;opacity:0}
+
+  #caption{position:absolute;top:16px;left:16px;z-index:20;max-width:312px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px 13px;box-shadow:0 4px 18px rgba(0,0,0,.09);font-family:-apple-system,system-ui,sans-serif;font-size:11.8px;line-height:1.5;color:var(--ink)}
   #caption.hidden{display:none}
   #caption .cap-title{font-weight:700;font-size:13px;margin-bottom:6px;font-family:Georgia,serif}
   #caption p{margin:7px 0}
@@ -38,88 +44,37 @@
   #caption .d-fills{color:var(--spine);font-weight:600} #caption .d-builds{color:var(--systems);font-weight:600}
   #caption .d-crit{color:var(--gap);font-weight:600} #caption .d-ally{color:var(--procbody);font-weight:600}
   #caption .d-exp{color:#c99a3a;font-weight:600}
-  #capClose{position:absolute;top:7px;right:9px;background:none;border:none;font-size:18px;line-height:1;
-    color:var(--muted);cursor:pointer;padding:0} #capClose:hover{color:var(--ink)}
-  #capReopen{position:absolute;top:16px;left:16px;z-index:20;display:none;
-    font-family:-apple-system,system-ui,sans-serif;font-size:11.5px;cursor:pointer;
-    background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 11px;color:var(--ink)}
-  #capReopen:hover{border-color:var(--muted)}
-  svg{width:100%;height:100%;display:block;cursor:grab}
-  svg:active{cursor:grabbing}
-</style>
-</head>
-<body>
-<div id="wrap">
-  <div id="graph">
-    <div id="caption">
-      <button id="capClose" aria-label="Hide">&times;</button>
-      <div class="cap-title">What this map shows</div>
-      <p>The conceptual architecture of the paper <em>The Tetra-Somatic One Body</em>: its 62 sources, the author's own concepts that bind them, and the four gaps the argument fills.</p>
-      <p><b class="d-spine">&#9679; Black</b> = the author's own concepts (the spine). <b class="d-gap">&#9711; Red-ringed</b> = the gaps the paper fills. <b>Coloured</b> = the sources, grouped by literature vein.</p>
-      <p>Arrows read: <span class="d-fills">fills a gap</span> · <span class="d-builds">builds from</span> · <span class="d-crit">critiques</span> · <span class="d-ally">allied with</span> · <span class="d-exp">exposes a gap</span>.</p>
-      <p class="cap-how"><b>Hover</b> a node to trace its ties · <b>click</b> to pin details · use the <b>vein chips</b> to filter · <b>drag &amp; scroll</b> to explore. Full notes under &ldquo;About&rdquo;.</p>
-    </div>
-    <button id="capReopen">What this map shows</button>
-  </div>
-</div>
+  #capClose{position:absolute;top:7px;right:9px;background:none;border:none;font-size:18px;line-height:1;color:var(--muted);cursor:pointer;padding:0}
+  #capReopen{position:absolute;top:16px;left:16px;z-index:20;display:none;font-family:-apple-system,system-ui,sans-serif;font-size:11.5px;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 11px;color:var(--ink)}
 
-<div id="about" aria-hidden="true">
-  <div class="box">
-    <button class="close" id="aboutClose" aria-label="Close">&times;</button>
-    <h2>The Tetra-Somatic One Body</h2>
-    <div class="lede">A conceptual map of the paper's sources, its theoretical spine, and the gaps it fills. Built for the author; shareable as a reading companion.</div>
-
-    <h3>What the paper argues, in one breath</h3>
-    <p>Organization studies needs the <span class="k">Whole</span> but has no good way to hold it. Systems theory offers a Whole assembled from pre-defined parts; process ontology names it only as <em>becoming</em>; the embodiment literature brings the body but rarely the Whole. The paper proposes the <span class="k">One Body</span>: the organizational Whole as it comes to presence through four differentiated bodies &mdash; <span class="k">My Body, Earth Body, Social Body, Techno Body</span> &mdash; held together not by aggregation but by <span class="k">somatic relationality</span>. Boundary-making is read as a movement between <span class="k">Ego</span> (relevance contracts toward throughput) and <span class="k">Logos</span> (the horizon opens and excluded bodies are re-enfolded), and ethics is recast as <span class="k">response-ability</span>: the capacity to re-enfold the bodies a cut excludes before they return to haunt it.</p>
-
-    <h3>The gap it works in</h3>
-    <p>The field holds two halves of what a somatic account of the Whole requires and keeps them apart. One strand (Barad and the new-materialist turn) <span class="k">knows the cut but not the Whole</span>. The other (Küpers' carnal phenomenology) <span class="k">knows the Whole but reaches it by integration</span>. Joining them &mdash; a Whole that is neither aggregated nor abstracted but somatic, carried in four differentiated bodies &mdash; is the unoccupied space the paper occupies. On the map the red-ringed nodes are the four gaps; dashed arrows mark sources that <em>expose</em> a gap, solid heavy arrows mark the concepts that <em>fill</em> it.</p>
-
-    <h3>How to read the map</h3>
-    <ul>
-      <li><span class="k">Black nodes</span> are the author's own concepts &mdash; the theoretical spine.</li>
-      <li><span class="k">Red-ringed nodes</span> are the four gaps the paper fills.</li>
-      <li><span class="k">Coloured nodes</span> are the interlocutors, grouped into four literature veins plus the relational ground, process ontology, and phenomenology. Larger coloured nodes are primary interlocutors; smaller ones are supporting citations.</li>
-    </ul>
-    <p class="legend-inline" style="margin-top:12px">
-      <span><i style="border-color:var(--spine)"></i>fills a gap</span>
-      <span><i style="border-color:var(--systems)"></i>builds from</span>
-      <span><i style="border-color:var(--gap)"></i>critiques / turns</span>
-      <span><i style="border-color:var(--procbody)"></i>allied with</span>
-      <span><i style="border-color:#c99a3a;border-top-style:dashed"></i>exposes a gap</span>
-    </p>
-    <ul>
-      <li><span class="k">Hover</span> any node to isolate its ties and reveal the relation labels; <span class="k">click</span> to pin the detail in the side panel, where every incoming and outgoing relation is listed and clickable.</li>
-      <li><span class="k">Vein chips</span> (side panel) switch whole literatures on and off &mdash; e.g. isolate &ldquo;Ethics + more-than-human&rdquo; to see what response-ability converses with.</li>
-      <li><span class="k">Drag</span> to rearrange, <span class="k">scroll</span> to zoom, <span class="k">Reset view</span> to recentre.</li>
-    </ul>
-
-    <h3>Scope</h3>
-    <p>Every one of the paper's 62 cited works is on the map. The ties encode the author's own reading of each source's role (ground, critique, ally, or gap-exposer), not mere co-citation.</p>
-  </div>
-</div>
-
-<style>
-  /* ---- side panel ---- */
-  #side{width:340px;flex:0 0 340px;background:var(--panel);border-left:1px solid var(--line);
-    display:flex;flex-direction:column;overflow:hidden}
+  #side{width:340px;flex:0 0 340px;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
   #side header{padding:18px 20px 12px}
   #side h1{font-size:19px;margin:0 0 2px;line-height:1.25;font-weight:700}
   #side .sub{font-size:12.5px;color:var(--muted);font-style:italic;line-height:1.4}
+  #aboutBtn{margin-top:9px;font-family:-apple-system,system-ui,sans-serif;font-size:11.5px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:6px;padding:5px 11px;cursor:pointer}
   #controls{padding:4px 20px 10px;border-bottom:1px solid var(--line)}
   .ctl-label{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:12px 0 6px;font-family:-apple-system,system-ui,sans-serif}
   .chips{display:flex;flex-wrap:wrap;gap:5px}
-  .chip{font-family:-apple-system,system-ui,sans-serif;font-size:11.5px;padding:4px 9px;border-radius:20px;
-    border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:5px;transition:.15s}
+  .chip{font-family:-apple-system,system-ui,sans-serif;font-size:11.5px;padding:4px 9px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:5px}
   .chip .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
   .chip.off{opacity:.35}
-  .chip:hover{border-color:var(--muted)}
+  .legend-rel{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px}
+  .legend-rel span{font-family:-apple-system,system-ui,sans-serif;font-size:10.5px;color:var(--muted);display:flex;align-items:center;gap:5px}
+  .legend-rel i{width:14px;height:0;border-top:2px solid;display:inline-block}
+  #reset{margin-top:10px;font-family:-apple-system,system-ui,sans-serif;font-size:11px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
   #detail{flex:1;overflow-y:auto;padding:16px 20px 28px}
   #detail .empty{color:var(--muted);font-size:13.5px;line-height:1.55}
   #detail .d-kind{font-family:-apple-system,system-ui,sans-serif;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
-  #detail .d-title{font-size:17px;font-weight:700;line-height:1.25;margin-bottom:10px}
+  #detail .d-title{font-size:17px;font-weight:700;line-height:1.25;margin-bottom:4px}
+  #detail .d-src{font-size:12.5px;color:var(--muted);font-style:italic;margin:0 0 9px}
+  #detail .d-src b{color:var(--ink);font-style:normal}
   #detail .d-note{font-size:13.8px;line-height:1.6;color:var(--ink)}
-  #detail .d-rel{margin-top:16px}
+  #detail .d-use{margin-top:14px;padding:12px 14px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+  #detail .d-use h4{font-family:-apple-system,system-ui,sans-serif;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px;font-weight:700}
+  #detail .d-use p{font-size:13px;line-height:1.55;margin:0;color:var(--ink)}
+  #detail .d-bridge{margin-top:10px;padding:12px 14px;background:transparent;border:1.5px dashed var(--muted);border-radius:8px}
+  #detail .d-bridge h4{font-family:-apple-system,system-ui,sans-serif;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px;font-weight:700}
+  #detail .d-bridge p{font-size:13px;line-height:1.55;margin:0;color:var(--ink)}
   #detail .d-rel h4{font-family:-apple-system,system-ui,sans-serif;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px;font-weight:600}
   #detail .rel-item{font-size:12.8px;line-height:1.45;margin:5px 0;padding-left:14px;position:relative;cursor:pointer}
   #detail .rel-item:before{content:"";position:absolute;left:0;top:7px;width:7px;height:7px;border-radius:2px}
@@ -130,18 +85,10 @@
   #detail .rel-item.fills:before{background:var(--spine)}
   #detail .rel-item.exposes:before{background:#c99a3a}
   #detail .rel-verb{color:var(--muted);font-style:italic}
-  .legend-rel{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px}
-  .legend-rel span{font-family:-apple-system,system-ui,sans-serif;font-size:10.5px;color:var(--muted);display:flex;align-items:center;gap:5px}
-  .legend-rel i{width:14px;height:0;border-top:2px solid;display:inline-block}
-  #reset{margin-top:10px;font-family:-apple-system,system-ui,sans-serif;font-size:11px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
-  #reset:hover{color:var(--ink)}
-  #aboutBtn{margin-top:9px;font-family:-apple-system,system-ui,sans-serif;font-size:11.5px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:6px;padding:5px 11px;cursor:pointer}
-  #aboutBtn:hover{border-color:var(--muted)}
-  /* About overlay */
+
   #about{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:50;padding:5vh 4vw}
   #about.open{display:flex;justify-content:center;align-items:flex-start}
-  #about .box{background:var(--panel);color:var(--ink);max-width:720px;width:100%;max-height:90vh;overflow-y:auto;
-    border-radius:12px;padding:34px 40px 40px;box-shadow:0 20px 60px rgba(0,0,0,.4);line-height:1.62}
+  #about .box{background:var(--panel);color:var(--ink);max-width:720px;width:100%;max-height:90vh;overflow-y:auto;border-radius:12px;padding:34px 40px 40px;box-shadow:0 20px 60px rgba(0,0,0,.4);line-height:1.62}
   #about h2{font-size:22px;margin:0 0 4px}
   #about .lede{font-style:italic;color:var(--muted);font-size:14px;margin-bottom:20px}
   #about h3{font-family:-apple-system,system-ui,sans-serif;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:22px 0 8px}
@@ -149,539 +96,604 @@
   #about ul{font-size:14px;margin:8px 0;padding-left:20px}
   #about li{margin:6px 0}
   #about .close{position:sticky;top:0;float:right;font-size:22px;line-height:1;background:none;border:none;color:var(--muted);cursor:pointer;margin:-14px -18px 0 0}
-  #about .close:hover{color:var(--ink)}
   #about .k{font-weight:700}
-  #about .legend-inline span{display:inline-flex;align-items:center;gap:6px;margin-right:16px;font-family:-apple-system,system-ui,sans-serif;font-size:12.5px;color:var(--ink)}
+  #about .legend-inline span{display:inline-flex;align-items:center;gap:6px;margin-right:16px;font-family:-apple-system,system-ui,sans-serif;font-size:12.5px}
   #about .legend-inline i{width:16px;height:0;border-top:2px solid;display:inline-block}
-  /* node + link styling */
-  .link{stroke-opacity:.38;fill:none}
-  .link.fills{stroke-dasharray:none}
-  .link.exposes{stroke-dasharray:2,4}
-  .node circle{cursor:pointer;transition:stroke-width .15s}
-  .node text{font-family:-apple-system,system-ui,sans-serif;pointer-events:none;fill:var(--ink)}
-  .node.dim{opacity:.12}
-  .link.dim{opacity:.05}
-  .ltext{font-family:-apple-system,system-ui,sans-serif;font-size:8.5px;fill:var(--muted);pointer-events:none;opacity:0}
-  @media (max-width:820px){
+
+  @media (max-width:860px){
     #wrap{flex-direction:column}
-    #side{width:100%;flex:0 0 46%;border-left:none;border-top:1px solid var(--line);order:2}
-    #graph{order:1;flex:1}
+    #graph{order:1;flex:0 0 52%}
+    #side{order:2;width:100%;flex:1 1 48%;border-left:none;border-top:1px solid var(--line)}
   }
 </style>
-
-<div id="side">
-  <header>
-    <h1>The Tetra-Somatic One Body</h1>
-    <div class="sub">A map of the sources, the conceptual spine that binds them, and the gaps the argument fills.</div>
-    <button id="aboutBtn">About this map &amp; how to read it</button>
-  </header>
-  <div id="controls">
-    <div class="ctl-label">Literature veins &nbsp;·&nbsp; click to filter</div>
-    <div class="chips" id="group-chips"></div>
-    <div class="ctl-label">Relations</div>
-    <div class="legend-rel">
-      <span><i style="border-color:var(--spine)"></i>fills a gap</span>
-      <span><i style="border-color:var(--systems)"></i>builds from</span>
-      <span><i style="border-color:var(--gap)"></i>critiques / turns</span>
-      <span><i style="border-color:var(--procbody)"></i>allied with</span>
-      <span><i style="border-color:#c99a3a;border-top-style:dashed"></i>exposes gap</span>
+</head>
+<body>
+<div id="wrap">
+  <div id="graph">
+    <div id="caption">
+      <button id="capClose" aria-label="Hide">&times;</button>
+      <div class="cap-title">What this map shows</div>
+      <p>The paper <em>The Tetra-Somatic One Body</em> organized around its <b>four contributions</b>. The One Body sits at the centre; each contribution hangs off it; every one of the 62 cited sources feeds the contribution it serves.</p>
+      <p><b class="d-spine">&#9679; Black</b> = The One Body + the four contributions (your own). <b class="d-gap">&#9711; Red-ringed</b> = the gaps each contribution fills. <b>Coloured</b> = the concept each cited source brings, by vein.</p>
+      <p><b>Dashed outline</b> = the four ontological traditions (outer ring). <b>Dotted ring</b> = a bridge work that connects two traditions — click it for how you connect them.</p>
+      <p>Arrows: <span class="d-fills">fills a gap</span> · <span class="d-builds">builds from</span> · <span class="d-crit">critiques</span> · <span class="d-ally">allied with</span> · <span class="d-exp">exposes a gap</span>.</p>
+      <p class="cap-how"><b>Hover a contribution</b> to see every source that feeds it; <b>hover a source</b> for who brought it and how it is used. Full notes under &ldquo;About&rdquo;.</p>
     </div>
-    <button id="reset">Reset view</button>
+    <button id="capReopen">What this map shows</button>
+    <div id="verstamp">contributions · traditions · bridges</div>
   </div>
-  <div id="detail"><div class="empty">Hover a node to trace its ties. Click it to pin the detail here.<br><br><b>Black nodes</b> are your own concepts (the spine). <b>Red nodes</b> are the four gaps your paper works in. Colored nodes are your interlocutors, grouped by vein.</div></div>
+
+  <div id="side">
+    <header>
+      <h1>The Tetra-Somatic One Body</h1>
+      <div class="sub">Organized around the four contributions: The One Body at the centre, every cited source feeding the contribution it serves.</div>
+      <button id="aboutBtn">About this map &amp; how to read it</button>
+    </header>
+    <div id="controls">
+      <div class="ctl-label">Contributions &amp; veins &nbsp;·&nbsp; click to filter</div>
+      <div class="chips" id="group-chips"></div>
+      <div class="ctl-label">Relations</div>
+      <div class="legend-rel">
+        <span><i style="border-color:var(--spine)"></i>fills a gap</span>
+        <span><i style="border-color:var(--systems)"></i>builds from</span>
+        <span><i style="border-color:var(--gap)"></i>critiques</span>
+        <span><i style="border-color:var(--procbody)"></i>allied with</span>
+        <span><i style="border-color:#c99a3a;border-top-style:dashed"></i>exposes gap</span>
+      </div>
+      <button id="reset">Reset view</button>
+    </div>
+    <div id="detail"></div>
+  </div>
+</div>
+
+<div id="about" aria-hidden="true">
+  <div class="box">
+    <button class="close" id="aboutClose" aria-label="Close">&times;</button>
+    <h2>The Tetra-Somatic One Body</h2>
+    <div class="lede">A concept network for the paper: the author's concepts, the gaps they fill, and the key concept each cited source brings. Built for the author; shareable as a reading companion.</div>
+    <h3>What the paper argues, in one breath</h3>
+    <p>Organization studies needs the <span class="k">Whole</span> but has no good way to hold it. Systems theory offers a Whole assembled from pre-defined parts; process ontology names it only as <em>becoming</em>; the embodiment literature brings the body but rarely the Whole. The paper proposes the <span class="k">One Body</span>: the organizational Whole as it comes to presence through four differentiated bodies &mdash; <span class="k">My, Earth, Social, Techno</span> &mdash; held together not by aggregation but by <span class="k">somatic relationality</span>. Boundary-making is read as a movement between <span class="k">Ego</span> and <span class="k">Logos</span>, and ethics is moved to the scale of the Whole: Barad's response-ability recast as the capacity to re-enfold the bodies a cut excludes before they return to haunt it.</p>
+    <h3>The gap it works in</h3>
+    <p>The field holds two halves and keeps them apart. One strand knows the cut but not the Whole; the other knows the Whole but reaches it by integration. A somatic Whole, carried in four differentiated bodies, is the unoccupied space the paper occupies. On the map, red-ringed nodes are the gaps; dashed arrows mark concepts that <em>expose</em> a gap, heavy arrows the concepts that <em>fill</em> it.</p>
+    <h3>How to read the map</h3>
+    <ul>
+      <li><span class="k">Black nodes</span> are yours: <b>The One Body</b> at the centre and the <b>four contributions</b> around it. <span class="k">Red-ringed</span> = the gaps each contribution fills. <span class="k">Coloured</span> = the key concept each cited source brings, grouped by vein; larger ones are primary interlocutors, smaller ones supporting citations. All 62 cited works appear, each feeding one contribution.</li>
+      <li><span class="k">Hover or click a contribution</span> to light up every source that feeds it. <span class="k">Hover or click a source</span> to see <b>who brought it</b> (&ldquo;Brought by&rdquo;) and an &ldquo;In the paper&rdquo; note &mdash; exactly how it is used.</li>
+      <li><span class="k">Chips</span> filter by contribution or by literature vein. <span class="k">Drag &amp; scroll</span> to explore; <span class="k">Reset view</span> recentres.</li>
+    </ul>
+    <h3>Scope</h3>
+    <p>Every one of the paper's 62 cited works appears &mdash; each as the key concept it contributes, with the source named under &ldquo;Brought by&rdquo;. The ties encode the author's own reading of how concepts relate, not mere co-citation.</p>
+  </div>
 </div>
 
 <script>
-// Network data for the Tetra-Somatic One Body — conceptual map
-// Node groups:
-//   spine  = Elif's own theoretical spine (her concepts / the One Body)
-//   barad  = relational-ontology ground (Barad, Bohm, Bortoft, Levin)
-//   embod  = body/embodiment in org studies (vein 1)
-//   procbody = process + body (vein 2)
-//   systems = systems + sociomateriality (vein 3)
-//   ethics = ethics + more-than-human (vein 4)
-//   process = process ontology / becoming
-//   method = phenomenology / method roots
-//   gap    = the gaps Elif's paper fills (special nodes)
+// Contribution-centric thematic network for the Tetra-Somatic One Body
+// center = The One Body; 4 contribution anchors hang off it; every source feeds one contribution.
+// group: core=One Body; c1..c4=contributions (author's); gap=gaps; plus source veins for colour.
 
 const NODES = [
-  // ---- SPINE (Elif's own) ----
-  {id:"onebody", label:"The One Body", group:"spine", kind:"Core claim",
-   note:"The Whole as it comes to presence through four differentiated bodies — not an aggregate, not a superstructure. Differentiation without separation.", key:true},
-  {id:"fourbodies", label:"Four Bodies\n(My · Earth · Social · Techno)", group:"spine", kind:"Grammar",
-   note:"A four-mode grammar that keeps the Whole from collapsing into 'everything is connected', and keeps visible whose body is injured, whose knowledge is discounted.", key:true},
-  {id:"somrel", label:"Somatic relationality", group:"spine", kind:"Mechanism",
-   note:"Body is not a thing that then enters relations; it is a differentiated presence that becomes soma-significant only in relation. Keeps the body from being isolated when foregrounded.", key:true},
-  {id:"egologos", label:"Ego / Logos", group:"spine", kind:"Movement",
-   note:"Ego = relevance contracts around throughput; Logos = the horizon opens and backgrounded bodies are re-enfolded. The observable movement of boundary-making.", key:true},
-  {id:"respons", label:"Response-ability", group:"spine", kind:"Ethics",
-   note:"Ethics recast at the scale of the organizational Whole: the capacity to re-enfold the bodies a cut excludes before they return to haunt it. Character made somatic, not narrative.", key:true},
-
-  // ---- BARAD / RELATIONAL GROUND ----
-  {id:"barad", label:"Barad (2003, 2007, 2010)", group:"barad", kind:"Relational ground",
-   note:"Agential realism: intra-action, the agential cut, phenomena, haunting. Knows the cut profoundly — but reaches the Whole only as 'inseparability', never thematized. Elif adds the unthematized Whole."},
-  {id:"bohm", label:"Bohm (1980, 1985)", group:"barad", kind:"Relational ground",
-   note:"Soma-significance (inseparability of material process and meaning) and the implicate order's ink-drop (enfolding/unfolding). Gives the One Body its temporal character."},
-  {id:"bortoft", label:"Bortoft (1971, 1996, 2012)", group:"barad", kind:"Diagnosis",
-   note:"Counterfeit vs authentic whole: a whole assembled from outside is counterfeit. Supplies the diagnosis — resist the counterfeit Whole without a metaphysical residue."},
-  {id:"levin", label:"Levin (2019, 2023)", group:"barad", kind:"Relational ground",
-   note:"Cognitive boundaries / light cones of a self. Translated into the Ego-contracted vs Logos-opened horizon of the organization."},
-  {id:"merleau", label:"Merleau-Ponty (2012)", group:"method", kind:"Phenomenology",
-   note:"The body inhabits a meaningful field of possible action; incorporation extends the body through tools. Phenomenological root of the lived body."},
-  {id:"whitehead", label:"Whitehead (1929)", group:"process", kind:"Process ontology",
-   note:"Becoming is constitutive: 'how an actual entity becomes constitutes what it is.' Gives the organizational moment as a unit of becoming."},
-
-  // ---- VEIN 1: BODY / EMBODIMENT IN ORG STUDIES ----
-  {id:"acker", label:"Acker (1990)", group:"embod", kind:"Embodiment / gender",
-   note:"Gendered organizations and the abstract, disembodied 'ideal worker'. The question of WHICH body is excluded — joined to Barad's cut to become differentiated presence."},
-  {id:"hochschild", label:"Hochschild (1983)", group:"embod", kind:"Embodiment / emotion",
-   note:"Emotional labour: the commercialization of feeling. An early wave showing the body entering organization as managed feeling."},
-  {id:"witz", label:"Witz, Warhurst & Nickson (2003)", group:"embod", kind:"Embodiment / aesthetics",
-   note:"Aesthetic labour: the organization's claim on the embodied look and sound of workers."},
-  {id:"dale", label:"Dale (2001)", group:"embod", kind:"Embodiment / critique",
-   note:"Anatomising embodiment: body may still be treated as a distinct locus within a wider whole. Names the separation problem somatic relationality answers."},
-  {id:"harding", label:"Harding, Gilmore & Ford (2022)", group:"embod", kind:"Embodiment / matter",
-   note:"'Agentive flesh' and working body/selves. Close interlocutor on matter that embodies."},
-  {id:"lawrence", label:"Lawrence et al. (2023)", group:"embod", kind:"Embodiment / body work",
-   note:"Organizational body work: efforts to shape human bodies in organizations. Maps the field the paper enters."},
-  {id:"hadjimichael24", label:"Hadjimichael, Ribeiro & Tsoukas (2024)", group:"embod", kind:"Embodiment / tacit",
-   note:"How embodiment enables tacit knowledge — objective body becoming phenomenal body. But keeps agency in an individual phenomenal body, not in intra-action."},
-
-  // ---- VEIN 2: PROCESS + BODY ----
-  {id:"fotaki", label:"Fotaki & Pullen (2019)", group:"procbody", kind:"Process + body",
-   note:"Diversity, affect and embodiment in organizing. The affective current of the process+body strand — an ally, not a precedent."},
-  {id:"gherardi", label:"Gherardi (2019)", group:"procbody", kind:"Process + body",
-   note:"Affective ethnography; bodies as effects of intra-connecting activities rather than pre-existing their relations. Shared ground with somatic relationality."},
-  {id:"ergene", label:"Ergene & Calás (2023)", group:"procbody", kind:"Process + body",
-   note:"Becoming naturecultural: rethinking sustainability for a more-than-human world. Part of the affective/relational current the argument draws on."},
-  {id:"tsoukaschia", label:"Tsoukas & Chia (2002)", group:"process", kind:"Process ontology",
-   note:"Organizational becoming. Where the Whole surfaces in the field, it does so as 'becoming' rather than under its own name — a different object from the somatic Whole."},
-  {id:"hernes", label:"Hernes (2014)", group:"process", kind:"Process ontology",
-   note:"A process theory of organization. Process holds time and becoming; the body is what the somatic account adds."},
-
-  // ---- VEIN 3: SYSTEMS + SOCIOMATERIALITY ----
-  {id:"bertalanffy", label:"von Bertalanffy (1968)", group:"systems", kind:"Systems theory",
-   note:"General system theory: 'complexes of elements standing in interaction.' Relations hold BETWEEN pre-defined elements — relations after the terms."},
-  {id:"scott", label:"Scott (1961)", group:"systems", kind:"Systems theory",
-   note:"'Study it as a system.' The founding move that made organization-as-system the field's frame."},
-  {id:"katzkahn", label:"Katz & Kahn (1966)", group:"systems", kind:"Systems theory",
-   note:"The open-system model of organizations. Supplies the NEED for the Whole that the paper re-grounds in somatic reality."},
-  {id:"orlikowski", label:"Orlikowski & Scott (2008)", group:"systems", kind:"Sociomateriality",
-   note:"Social and material inherently inseparable. The tradition that connects Techno Body to the rest; the paper re-grounds inseparability in the body."},
-
-  // ---- VEIN 4: ETHICS + MORE-THAN-HUMAN ----
-  {id:"pullen", label:"Pullen & Rhodes (2014, 2025)", group:"ethics", kind:"Corporeal ethics",
-   note:"Dialogized corporeal ethics: the embodied impulse mobilised through collective organization. Close to the One Body — but political/dialogical where Elif's is ontological."},
-  {id:"gkeredakis", label:"Gkeredakis et al. (2024)", group:"ethics", kind:"Ethical sensemaking",
-   note:"Collective ethical sensemaking: frameworks interpreted against a situation's demands. Response-ability extends this to the tetra-somatic whole."},
-  {id:"roy", label:"Roy et al. (2024)", group:"ethics", kind:"Ethical culture",
-   note:"Ethical culture review: compliance, metrics, shared norms. Ethics held at the scale of the procedure — response-ability moves it to the Whole."},
-  {id:"werner", label:"Werner et al. (2026)", group:"ethics", kind:"Organizational character",
-   note:"The organization as a moral agent with character shaping its obligations. Response-ability renders that character somatic rather than narrative."},
-  {id:"williams", label:"Williams, Whiteman & Kennedy (2021)", group:"ethics", kind:"More-than-human / ecology",
-   note:"Cross-scale systemic resilience; organizations as part of the ecological systems they depend on. Grounds Earth Body."},
-  {id:"dentoni", label:"Dentoni (2024)", group:"ethics", kind:"More-than-human / ecology",
-   note:"Heat as an organizing condition as production approaches physical limits. An ambient planetary condition turned into bodily pressure."},
-  {id:"harris", label:"Harris & Ashcraft (2023)", group:"ethics", kind:"More-than-human / difference",
-   note:"Organizational analysis defers the differences it cannot hold. A Whole proposed carelessly repeats that deferral; the four-body grammar prevents it."},
-
-  // ---- techne ----
-  {id:"russo", label:"Russo (2016, 2022)", group:"systems", kind:"Techne / poietic",
-   note:"The poietic character of technology: technologies participate in knowledge production, configuring attention and shaping practical possibilities rather than serving as external instruments. This poietic agency sits close to Barad's matter-that-matters, extends sociomateriality's inseparability (Orlikowski & Scott), and is processual in character — which is why the Techno Body is more than a tool."},
-
-  // ================= SECONDARY / SUPPORTING SOURCES (all remaining references) =================
-
-  // --- relational ground / method extensions ---
-  {id:"dejaegher", label:"De Jaegher & Di Paolo (2007)", group:"method", kind:"Enactive cognition", sec:true,
-   note:"Participatory sense-making: meaning arises through coordinated engagement rather than within any single mind. Supports the relational account of organizational knowing."},
-  {id:"scheper", label:"Scheper-Hughes & Lock (1987)", group:"method", kind:"Medical anthropology", sec:true,
-   note:"The mindful body. Cited (with Abram) behind the triadic somatic awareness that preceded the four-body grammar."},
-  {id:"hanna", label:"Hanna (1988)", group:"method", kind:"Somatics", sec:true,
-   note:"The somatic tradition. Soma-significance extends somatics beyond an internal subjective enclosure to an intra-active, relationally achieved field."},
-  {id:"hayashi", label:"Hayashi (2021)", group:"method", kind:"Somatic practice", sec:true,
-   note:"Social Presencing Theater: attunement bridging the lived, social, and ecological bodies — the triadic awareness that the Techno Body later made four."},
-  {id:"ingold", label:"Ingold (2011)", group:"method", kind:"Anthropology / skill", sec:true,
-   note:"Practical grip as an ongoing relational achievement, not a portable competence stored inside the worker. Grounds the withdrawal of grip when a worker is displaced."},
-
-  // --- body / embodiment (remaining waves) ---
-  {id:"gherardi06", label:"Gherardi (2006)", group:"embod", kind:"Practice / knowing", sec:true,
-   note:"Organizational knowledge as the texture of workplace learning. Practice-based backdrop to embodied knowing."},
-  {id:"heaphy", label:"Heaphy, Locke & Booth (2016)", group:"embod", kind:"Embodiment / relational", sec:true,
-   note:"Embodied relational competence in boundary-spanning work. Part of the wave bringing the body into organizational performance."},
-  {id:"bouty", label:"Bouty & Godé (2022)", group:"embod", kind:"Embodiment / coordination", sec:true,
-   note:"Co-production of coordination and bodies in a display squadron. The body entering organizational coordination."},
-  {id:"hyde", label:"Hyde et al. (2014)", group:"embod", kind:"Embodiment / ageing", sec:true,
-   note:"The aged body and the organization of later life. Bodies age, decline, and recover within organizational arrangements."},
-  {id:"kulkarni", label:"Kulkarni & Gopakumar (2014)", group:"embod", kind:"Embodiment / disability", sec:true,
-   note:"Career strategies of people with disabilities. Part of how organizations participate in how bodily difference is lived."},
-  {id:"zeyen", label:"Zeyen & Branzei (2023)", group:"embod", kind:"Embodiment / disability", sec:true,
-   note:"Disabled at work: body-centric cycles of meaning-making. Body as site of organizational meaning."},
-  {id:"ellingson", label:"Ellingson (2006)", group:"embod", kind:"Embodied method", sec:true,
-   note:"Writing researchers' bodies into qualitative research. Supports the 'from the body' methodological register."},
-  {id:"thanem", label:"Thanem & Knights (2019)", group:"embod", kind:"Embodied method", sec:true,
-   note:"Embodied research methods. The researcher's body as part of the method."},
-
-  // --- process / relational org ---
-  {id:"bradbury", label:"Bradbury & Lichtenstein (2000)", group:"process", kind:"Relationality", sec:true,
-   note:"Relationality in organizational research: 'the space between.' Early relational-ontology marker the paper builds forward from."},
-  {id:"langley", label:"Langley et al. (2013)", group:"process", kind:"Process ontology", sec:true,
-   note:"Process studies of change: temporality, activity, flow. The relational/process turn the paper joins — adding the body."},
-  {id:"uhlbien", label:"Uhl-Bien (2006)", group:"process", kind:"Relational leadership", sec:true,
-   note:"Relational leadership: leadership emerges through relational processes. Supports relational organizing."},
-  {id:"weick", label:"Weick & Roberts (1993)", group:"process", kind:"Collective mind", sec:true,
-   note:"Collective mind / heedful interrelating on flight decks. Collective action as interrelating — a relational precedent."},
-
-  // --- systems / sociomateriality (remaining) ---
-  {id:"orlikowski07", label:"Orlikowski (2007)", group:"systems", kind:"Sociomateriality", sec:true,
-   note:"Sociomaterial practices: technology constitutively entangled with work. Feeds the inseparability re-grounded in the body."},
-
-  // --- ethics / more-than-human / ecology (remaining) ---
-  {id:"whitemancooper", label:"Whiteman & Cooper (2011)", group:"ethics", kind:"Ecological sensemaking", sec:true,
-   note:"Ecological sensemaking. Founding move for the ecological-embeddedness strand behind Earth Body."},
-  {id:"bansal", label:"Bansal et al. (2021)", group:"ethics", kind:"Systems / sustainability", sec:true,
-   note:"A systems perspective on sustainability: nested, emergent interdependence. Interdependence mapped, but not lived — the gap the body fills."},
-  {id:"banerjee", label:"Banerjee & Arjaliès (2021)", group:"ethics", kind:"Anthropocene critique", sec:true,
-   note:"Organization theory in the age of the Anthropocene. A systems holism held up for critique — a different object from the somatic Whole."},
-  {id:"albareda", label:"Albareda & Branzei (2025)", group:"ethics", kind:"Regenerative organizing", sec:true,
-   note:"Regenerative organizing of degenerated natural commons. An extension site: letting backgrounded Earth bodies re-enter attention."},
-  {id:"friedrich", label:"Friedrich (2026)", group:"ethics", kind:"Posthuman / more-than-human", sec:true,
-   note:"Beyond human democratic organizing. Evidence the Baradian more-than-human strand is active and still gathering — the strand this paper belongs to."},
-  {id:"jorgensen", label:"Jørgensen & Beyes (2023)", group:"ethics", kind:"Atmospheres", sec:true,
-   note:"Organizational atmospheres as half-things: sensed, not reducible to objects. The nearest precedent for a sensed Whole — but diffused as atmosphere, not carried in differentiated bodies."},
-  {id:"alaimo", label:"Alaimo (2010)", group:"ethics", kind:"More-than-human / matter", sec:true,
-   note:"Bodily natures: trans-corporeality. The boundary that holds while remaining materially crossed — supports porous Earth Body."},
-  {id:"abram", label:"Abram (1996)", group:"ethics", kind:"More-than-human / sensuous", sec:true,
-   note:"The spell of the sensuous: a more-than-human world. Heat and cold as an active medium of sensuous encounter, not a passive setting."},
-  {id:"neimanis", label:"Neimanis (2017)", group:"ethics", kind:"More-than-human / water", sec:true,
-   note:"Bodies of water: porous material continuity. Bodies have contours without being sealed — earthly flows cross the shop floor."},
-
-  // --- ethics: virtue / phronesis ---
-  {id:"hadjimichael23", label:"Hadjimichael & Tsoukas (2023)", group:"ethics", kind:"Virtue / phronesis", sec:true,
-   note:"Phronetic improvisation: judgment attuned to unfolding circumstances. The virtue-ethics lens response-ability is positioned against/alongside."},
-  {id:"shotter", label:"Shotter & Tsoukas (2014)", group:"ethics", kind:"Virtue / phronesis", sec:true,
-   note:"In search of phronesis: the art of judgment. Situated practical wisdom — one of the ethics lenses the paper moves beyond to the Whole."},
-  {id:"sandberg", label:"Sandberg & Tsoukas (2011)", group:"process", kind:"Practical rationality", sec:true,
-   note:"Grasping the logic of practice: practical rationality through situated engagement. Grounds the phronetic structure of the worker's judgment."},
-
-  // --- field framing / genre ---
-  {id:"cornelissen", label:"Cornelissen & Höllerer (2020)", group:"process", kind:"Field framing", sec:true,
-   note:"Introduces Organization Theory as a space for theorizing by critique and synthesis — the genre this paper claims for itself."},
-  {id:"eu", label:"European Union (2022, CSRD)", group:"ethics", kind:"Policy / context", sec:true,
-   note:"Corporate Sustainability Reporting Directive. Regulatory context in which backgrounded bodies are pressed toward visibility."},
-
-  // ---- GAPS (what Elif fills) ----
-  {id:"gap_join", label:"GAP — the unoccupied space", group:"gap", kind:"Core gap",
-   note:"One strand knows the cut but not the Whole (Barad); the other knows the Whole but reaches it by integration (Küpers). The field holds two halves and keeps them apart. Joining them is where this paper works.", key:true},
-  {id:"gap_whole", label:"GAP — the Whole, un-named", group:"gap", kind:"Gap",
-   note:"Where the Whole surfaces in the field it appears as 'becoming' or as a systems holism held up for critique — never as a somatic Whole carried in differentiated bodies.", key:true},
-  {id:"gap_ethics", label:"GAP — ethics at the scale of the Whole", group:"gap", kind:"Gap",
-   note:"Ethics is held at the scale of the procedure, the individual, or the local encounter; organizational character is rendered cognitive or narrative. No account grounds ethics in the Whole's response-ability.", key:true},
-  {id:"gap_fourmode", label:"GAP — the differentiated body in four modes", group:"gap", kind:"Gap",
-   note:"No account yet asks how the differentiated body, in four modes, bears on the question of the Whole. The embodiment strand brings the body; none brings it as four modes + Whole.", key:true},
+  // ---- CENTRE + CONTRIBUTION ANCHORS (author's) ----
+  {id:"onebody", label:"Tetra-Somatic\nOne Body", group:"core", kind:"Umbrella claim", note:"The organizational Whole as it comes to presence through four differentiated bodies — not an aggregate, not a superstructure. The four contributions below develop it; every cited source feeds one of them.",key:true},
+  {id:"contrib_whole", label:"Living / Bodily Whole", group:"c1", kind:"Contribution", note:"Body is the condition through which the Whole becomes perceptible — lived, material, consequential. Organization is embodied throughout, not a model with a body added. Grounded in relational ontology and the waves that brought the body into organization studies.",key:true},
+  {id:"contrib_four", label:"Four-Body Differentiation", group:"c2", kind:"Contribution", note:"A four-mode grammar — My, Earth, Social, Techno — that keeps the Whole from collapsing into 'everything is connected' and keeps visible whose body is injured, whose knowledge discounted. Differentiation without separation, held by somatic relationality.",key:true},
+  {id:"contrib_haunt", label:"Return of the Excluded", group:"c3", kind:"Contribution", note:"Boundary-making as the movement between Ego (relevance contracts toward throughput) and Logos (the horizon opens). What a cut excludes keeps acting through its exclusion and returns to haunt the Whole.",key:true},
+  {id:"contrib_ethics", label:"Ethics & Response-ability", group:"c4", kind:"Contribution", note:"Ethics moved to the scale of the Whole: Barad's response-ability recast as the capacity to re-enfold the bodies a cut excludes, and organizational character made somatic rather than narrative.",key:true},
+  {id:"body_mattering", label:"Body as mattering", group:"cmech", kind:"Authored concept (mechanism of the Living / Bodily Whole)", note:"The paper's working of Barad's double sense of mattering — matter and to matter at once. 'Body matters because it returns the Whole to the sites where its relations become material, felt, and consequential.' It is how the Living / Bodily Whole operates: body is not an object added to organization but the mattering through which the Whole becomes perceptible, and power is the differential capacity to make some bodies and consequences matter while rendering others peripheral.",key:true},
+  {id:"phronetic_org", label:"Phronetic organizing", group:"cmech", kind:"Authored concept (mechanism of the Return of the Excluded)", note:"The paper's own concept: 'Ego, phronesis, and Logos describe a single movement of contraction, practical sensing, and re-enfolding.' Phronesis is responsive judgment where rules and metrics do not determine what is required — the worker registers pressure in the body and withdraws, from within the situation. Phronetic organizing is participation in the Logos opening: the collective capacity to evaluate a cut and realign action, so that the body's registration of excess shapes how work is organized rather than remaining an individual act of self-protection.",key:true},
+  // ---- ONTOLOGICAL TRADITIONS (foundation layer) ----
+  {id:"trad_relational", label:"Relational ontology", group:"trad", kind:"Ontological tradition", note:"Relations precede the terms: entities do not pre-exist their relations but emerge through them (Barad, Bohm, enactive and more-than-human thought). The tradition the paper builds on most directly.",key:true},
+  {id:"trad_process", label:"Process ontology", group:"trad", kind:"Ontological tradition", note:"Reality as becoming rather than substance: organization is an ongoing accomplishment, not a stable thing (Whitehead, Tsoukas & Chia, process studies, practical rationality). A ground the paper builds on.",key:true},
+  {id:"trad_sociomat", label:"Sociomateriality", group:"trad", kind:"Ontological tradition", note:"The social and the material are constitutively inseparable; technology is entangled with work, not external to it (Orlikowski, Russo). The paper re-grounds this inseparability in the body.",key:true},
+  {id:"trad_systems", label:"Systems thinking", group:"trad", kind:"Ontological tradition", note:"Organization as a system of interacting elements and nested interdependence (von Bertalanffy, Scott, Katz & Kahn, systems-sustainability). The paper critiques its counterfeit Whole and re-grounds the need for the Whole in somatic reality.",key:true},
+  // ---- GAPS ----
+  {id:"gap_join", label:"GAP — the unoccupied space", group:"gap", kind:"Core gap", note:"One strand knows the cut but not the Whole (Barad); the other knows the Whole but by integration (Küpers). Joining them — a somatic Whole — is where this paper works.", key:true},
+  {id:"gap_whole", label:"GAP — the Whole, un-named", group:"gap", kind:"Gap", note:"Where the Whole surfaces it appears as 'becoming' or as a systems holism held up for critique — never as a somatic Whole carried in differentiated bodies.", key:true},
+  {id:"gap_ethics", label:"GAP — ethics at the scale of the Whole", group:"gap", kind:"Gap", note:"Ethics is held at the scale of the procedure, the individual, or the local encounter; character is rendered cognitive or narrative. No account grounds ethics in the Whole's response-ability.", key:true},
+  {id:"gap_fourmode", label:"GAP — the differentiated body in four modes", group:"gap", kind:"Gap", note:"No account yet asks how the differentiated body, in four modes, bears on the question of the Whole.", key:true},
+  // ---- SOURCE CONCEPTS (coloured by vein; each feeds one contribution) ----
+  {id:"c_barad", label:"intra-action & the agential cut", group:"barad", kind:"Relational ground", src:"Barad (2003, 2007, 2010)", note:"Agential realism: intra-action, the agential cut, phenomena, haunting. Knows the cut profoundly — but reaches the Whole only as 'inseparability', never thematized. Elif adds the unthematized Whole.", use:"The theoretical spine. Supplies intra-action, the agential cut, phenomena, haunting, and response-ability (Barad's ethico-onto-epistemological term). Used to re-describe organizational moments as cuts, to argue that what a cut excludes keeps acting through its exclusion ('every concept is haunted by its mutually constituted excluded other'), and to source the ethics the paper then moves to the scale of the Whole.",key:true},
+  {id:"c_bohm", label:"soma-significance", group:"barad", kind:"Relational ground", src:"Bohm (1980, 1985)", note:"Soma-significance (inseparability of material process and meaning) and the implicate order's ink-drop (enfolding/unfolding). Gives the One Body its temporal character.", use:"Soma-significance is the paper's central term: the sweat on the safety glasses is read as one material arrangement that is at once thermoregulation and the difference between seeing and not seeing. The implicate-order ink-drop gives the One Body its enfolding/unfolding character.",key:true},
+  {id:"c_bortoft", label:"counterfeit vs authentic whole", group:"barad", kind:"Diagnosis", src:"Bortoft (1971, 1996, 2012)", note:"Counterfeit vs authentic whole: a whole assembled from outside is counterfeit. Supplies the diagnosis — resist the counterfeit Whole without a metaphysical residue.", use:"Supplies the diagnosis: a whole assembled from outside is a counterfeit whole. Used to position the paper's holism as resisting the counterfeit Whole without installing an authentic one with a metaphysical residue.",key:true},
+  {id:"c_levin", label:"cognitive light cones", group:"barad", kind:"Relational ground", src:"Levin (2019, 2023)", note:"Cognitive boundaries / light cones of a self. Translated into the Ego-contracted vs Logos-opened horizon of the organization.", use:"Cognitive boundaries / light cones give the vocabulary for Ego and Logos: the material horizon that defines what a system can register and care about, extended ontologically from the cell to the organization.",key:true},
+  {id:"c_merleau", label:"the lived body / incorporation", group:"method", kind:"Phenomenology", src:"Merleau-Ponty (2012)", note:"The body inhabits a meaningful field of possible action; incorporation extends the body through tools. Phenomenological root of the lived body.", use:"The lived body that inhabits a meaningful field of possible action; incorporation (tools entering the perceptual field) is used to read how the experienced worker 'feels through' the machine rather than confronting it as an object.",key:true},
+  {id:"c_kupers", label:"integral / integrative holism", group:"embod", kind:"Carnal phenomenology of organization", src:"Küpers (2015, 2020)", note:"A Merleau-Pontian phenomenology of the organization as a carnal field of inter-practices. Comes closest to the One Body: it reaches the Whole — but by integration, gathering dimensions into an ever more comprehensive synthesis. The sharpest distinction in the paper is owed to him.", use:"The second half of the paper's positioning: Küpers reaches the Whole but composes it by integration (integral and integrative holism), whereas the holism argued here runs the other way, via Bortoft, resisting a counterfeit Whole without installing a true one behind the parts. Also cited with Dale on the persistence of separation within embodiment approaches, which somatic relationality answers.",key:true},
+  {id:"c_whitehead", label:"becoming is constitutive", group:"process", kind:"Process ontology", src:"Whitehead (1929)", note:"Becoming is constitutive: 'how an actual entity becomes constitutes what it is.' Gives the organizational moment as a unit of becoming.", use:"Process ontology: 'how an actual entity becomes constitutes what it is.' Used to define the organizational moment as a unit of becoming that gathers histories and conditions into a present situation.",key:true},
+  {id:"c_acker", label:"the disembodied 'ideal worker'", group:"embod", kind:"Embodiment / gender", src:"Acker (1990)", note:"Gendered organizations and the abstract, disembodied 'ideal worker'. The question of WHICH body is excluded — joined to Barad's cut to become differentiated presence.", use:"Cited as a wave of the body's entry into organization studies: the gendered, disembodied worker of formally neutral jobs. Joined to Barad's cut to ask which body a given arrangement excludes.",key:true},
+  {id:"c_hochschild", label:"emotional labour", group:"embod", kind:"Embodiment / emotion", src:"Hochschild (1983)", note:"Emotional labour: the commercialization of feeling. An early wave showing the body entering organization as managed feeling.", use:"Cited as an early wave of the body entering organization studies, as emotional labour (the commercialization of feeling).",key:true},
+  {id:"c_witz", label:"aesthetic labour", group:"embod", kind:"Embodiment / aesthetics", src:"Witz, Warhurst & Nickson (2003)", note:"Aesthetic labour: the organization's claim on the embodied look and sound of workers.", use:"Cited as a wave of the body's entry into organization studies, as aesthetic labour (the organization's claim on the embodied look and sound of workers).",key:true},
+  {id:"c_dale", label:"body as a separate locus", group:"embod", kind:"Embodiment / critique", src:"Dale (2001)", note:"Anatomising embodiment: body may still be treated as a distinct locus within a wider whole. Names the separation problem somatic relationality answers.", use:"Used to name the separation problem: embodiment approaches may still treat Body as a distinct locus within a wider whole. Somatic relationality is offered as the response.",key:true},
+  {id:"c_harding", label:"agentive flesh", group:"embod", kind:"Embodiment / matter", src:"Harding, Gilmore & Ford (2022)", note:"'Agentive flesh' and working body/selves. Close interlocutor on matter that embodies.", use:"Cited as the nearest new-materialist interlocutor: 'agentive flesh', working bodies as matter agentive in the constitution of work and self. Part of the strand that knows the cut but leaves the Whole unasked.",sec:true},
+  {id:"c_lawrence", label:"organizational body work", group:"embod", kind:"Embodiment / body work", src:"Lawrence et al. (2023)", note:"Organizational body work: efforts to shape human bodies in organizations. Maps the field the paper enters.", use:"Cited as part of the wave bringing the body into organizational performance ('organizational body work').",sec:true},
+  {id:"c_hadjimichael24", label:"objective → phenomenal body", group:"embod", kind:"Embodiment / tacit", src:"Hadjimichael, Ribeiro & Tsoukas (2024)", note:"How embodiment enables tacit knowledge — objective body becoming phenomenal body. But keeps agency in an individual phenomenal body, not in intra-action.", use:"Used in the Techno Body account: the objective body becomes a phenomenal body through repeated, socially guided engagement, acquiring a sense of the normal and the anomalous. Noted as keeping agency in an individual phenomenal body rather than in intra-action.",sec:true},
+  {id:"c_fotaki", label:"affect in organizing", group:"procbody", kind:"Process + body", src:"Fotaki & Pullen (2019)", note:"Diversity, affect and embodiment in organizing. The affective current of the process+body strand — an ally, not a precedent.", use:"Cited as the affective current of the process+body strand the argument draws on; named as an ally, not a precedent.",key:true},
+  {id:"c_gherardi", label:"bodies as effects of relations", group:"procbody", kind:"Process + body", src:"Gherardi (2019)", note:"Affective ethnography; bodies as effects of intra-connecting activities rather than pre-existing their relations. Shared ground with somatic relationality.", use:"Cited for affective ethnography and for 'bodies as effects of intra-connecting activities rather than pre-existing their relations' — shared ground with somatic relationality.",key:true},
+  {id:"c_ergene", label:"becoming naturecultural", group:"procbody", kind:"Process + body", src:"Ergene & Calás (2023)", note:"Becoming naturecultural: rethinking sustainability for a more-than-human world. Part of the affective/relational current the argument draws on.", use:"Cited for extending the embodied sensibility to sustainability as naturecultural, more-than-human becoming; part of the current the argument belongs to.",sec:true},
+  {id:"c_tsoukaschia", label:"organizational becoming", group:"process", kind:"Process ontology", src:"Tsoukas & Chia (2002)", note:"Organizational becoming. Where the Whole surfaces in the field, it does so as 'becoming' rather than under its own name — a different object from the somatic Whole.", use:"Used in the positioning: where the Whole surfaces in the field it does so as the 'becoming' of process ontology rather than under its own name, a different object from the somatic Whole.",key:true},
+  {id:"c_hernes", label:"a process theory of organization", group:"process", kind:"Process ontology", src:"Hernes (2014)", note:"A process theory of organization. Process holds time and becoming; the body is what the somatic account adds.", use:"Cited alongside Tsoukas & Chia for the process account in which the Whole appears as becoming; process holds time, and the body is what the somatic account adds.",sec:true},
+  {id:"c_bertalanffy", label:"relations after the terms", group:"systems", kind:"Systems theory", src:"von Bertalanffy (1968)", note:"General system theory: 'complexes of elements standing in interaction.' Relations hold BETWEEN pre-defined elements — relations after the terms.", use:"Used to make the precise claim against systems theory: 'complexes of elements standing in interaction' places relations between pre-defined elements, i.e. relations after the terms, whereas the paper (with Barad) puts relations before the terms.",key:true},
+  {id:"c_scott", label:"organization-as-system", group:"systems", kind:"Systems theory", src:"Scott (1961)", note:"'Study it as a system.' The founding move that made organization-as-system the field's frame.", use:"Cited for the founding move 'study it as a system', which made organization-as-system the field's frame and the Whole a systems-theoretic object.",key:true},
+  {id:"c_katzkahn", label:"the open-system model", group:"systems", kind:"Systems theory", src:"Katz & Kahn (1966)", note:"The open-system model of organizations. Supplies the NEED for the Whole that the paper re-grounds in somatic reality.", use:"Cited for the open-system model that supplies the field's need for the Whole; the paper re-grounds that Whole in somatic reality rather than functional interdependence.",key:true},
+  {id:"c_orlikowski", label:"sociomaterial inseparability", group:"systems", kind:"Sociomateriality", src:"Orlikowski & Scott (2008)", note:"Social and material inherently inseparable. The tradition that connects Techno Body to the rest; the paper re-grounds inseparability in the body.", use:"Used for sociomateriality's inseparability of the social and material; the paper re-grounds that inseparability in the body and carries it into the Techno Body.", bridge:"Links sociomateriality to systems thinking: it takes the systems intuition of interdependence and sharpens it into a constitutive inseparability of social and material. The paper then re-grounds that inseparability in the body (Techno Body).",key:true},
+  {id:"c_pullen", label:"dialogized corporeal ethics", group:"ethics", kind:"Corporeal ethics", src:"Pullen & Rhodes (2014, 2025)", note:"Dialogized corporeal ethics: the embodied impulse mobilised through collective organization. Close to the One Body — but political/dialogical where Elif's is ontological.", use:"Cited for dialogized corporeal ethics: the embodied impulse mobilised through collective organization. Positioned as close to the One Body but political/dialogical where the paper's connectedness is ontological.",key:true},
+  {id:"c_gkeredakis", label:"collective ethical sensemaking", group:"ethics", kind:"Ethical sensemaking", src:"Gkeredakis et al. (2024)", note:"Collective ethical sensemaking: frameworks interpreted against a situation's demands. Response-ability extends this to the tetra-somatic whole.", use:"Used to extend collective ethical sensemaking: frameworks are interpreted against a situation's demands; the paper carries this into production, across the tetra-somatic whole.",key:true},
+  {id:"c_roy", label:"ethical culture & compliance", group:"ethics", kind:"Ethical culture", src:"Roy et al. (2024)", note:"Ethical culture review: compliance, metrics, shared norms. Ethics held at the scale of the procedure — response-ability moves it to the Whole.", use:"Cited for the ethical-culture lens (compliance, metrics, shared norms). Used to show ethics held at the scale of the procedure, which response-ability moves to the scale of the Whole.",key:true},
+  {id:"c_werner", label:"organizational character", group:"ethics", kind:"Organizational character", src:"Werner et al. (2026)", note:"The organization as a moral agent with character shaping its obligations. Response-ability renders that character somatic rather than narrative.", use:"Cited for the organization as a moral agent with a character that shapes its obligations; response-ability renders that character somatic rather than cognitive or narrative.",key:true},
+  {id:"c_williams", label:"ecological embeddedness", group:"ethics", kind:"More-than-human / ecology", src:"Williams, Whiteman & Kennedy (2021)", note:"Cross-scale systemic resilience; organizations as part of the ecological systems they depend on. Grounds Earth Body.", use:"Used for the relational turn that recasts organizations as part of, not apart from, the ecological systems they depend on; grounds the Earth Body.", bridge:"Bridges systems thinking and relational ontology: it keeps the systems vocabulary of cross-scale interdependence but recasts the organization as part of, not apart from, its ecologies — the relational turn the paper builds on for the Earth Body.",key:true},
+  {id:"c_dentoni", label:"heat as organizing condition", group:"ethics", kind:"More-than-human / ecology", src:"Dentoni (2024)", note:"Brings Barad's diffraction to a warming world: heat becomes an organizing condition as production approaches physical limits, turning an ambient planetary condition into immediate bodily pressure.", use:"The pivotal bridge for the Earth Body: Dentoni reads a physical, systemic condition (heat at the limits of production) through Baradian diffraction, so an ecological fact is re-grounded in relational ontology rather than left as a systems variable. This is the move the paper extends across all four bodies.", bridge:"The paper's pivotal three-way bridge. Dentoni takes what systems thinking treats as an environmental variable (heat, physical limits), reads it through Barad's diffraction so it is re-grounded in relational ontology as a bodily, intra-active event, and in doing so shows a material condition constitutively shaping the organizational — the sociomaterial move. It is the model for how a systemic condition becomes soma-significant across all four bodies.",sec:true},
+  {id:"c_harris", label:"deferred difference", group:"ethics", kind:"More-than-human / difference", src:"Harris & Ashcraft (2023)", note:"Organizational analysis defers the differences it cannot hold. A Whole proposed carelessly repeats that deferral; the four-body grammar prevents it.", use:"Used in the positioning: organizational analysis defers the differences it cannot hold, and a Whole proposed carelessly repeats that deferral. The four-body grammar is the paper's guard against it.",sec:true},
+  {id:"c_russo", label:"the poietic character of technology", group:"systems", kind:"Techne / poietic", src:"Russo (2016, 2022)", note:"The poietic character of technology: technologies participate in knowledge production, configuring attention and shaping practical possibilities rather than serving as external instruments. This poietic agency sits close to Barad's matter-that-matters, extends sociomateriality's inseparability (Orlikowski & Scott), and is processual in character — which is why the Techno Body is more than a tool.", use:"Used to establish the Techno Body: technology is poietic, participating in knowledge production and configuring attention (a conveyor that must not stop makes going around it 'waste'), so it is more than an instrument.", bridge:"Bridges sociomateriality, relational ontology and process: technology's poietic agency sits close to Barad's matter-that-matters, extends sociomaterial inseparability, and is processual — which is how the paper makes the Techno Body more than a tool.",key:true},
+  {id:"c_dejaegher", label:"participatory sense-making", group:"method", kind:"Enactive cognition", src:"De Jaegher & Di Paolo (2007)", note:"Participatory sense-making: meaning arises through coordinated engagement rather than within any single mind. Supports the relational account of organizational knowing.", use:"Cited for participatory sense-making: meaning arises through coordinated engagement rather than within any single mind. Supports the relational account of organizational knowing.",sec:true},
+  {id:"c_scheper", label:"the mindful body", group:"method", kind:"Medical anthropology", src:"Scheper-Hughes & Lock (1987)", note:"The mindful body. Cited (with Abram) behind the triadic somatic awareness that preceded the four-body grammar.", use:"Cited (with Abram) behind the triadic somatic awareness — the lived, social, and ecological bodies — that preceded the four-body grammar.",sec:true},
+  {id:"c_hanna", label:"the somatic tradition", group:"method", kind:"Somatics", src:"Hanna (1988)", note:"The somatic tradition. Soma-significance extends somatics beyond an internal subjective enclosure to an intra-active, relationally achieved field.", use:"Used to mark the extension of the somatic tradition beyond a purely internal subjective enclosure to an intra-active, relationally achieved field.",sec:true},
+  {id:"c_hayashi", label:"triadic somatic attunement", group:"method", kind:"Somatic practice", src:"Hayashi (2021)", note:"Social Presencing Theater: attunement bridging the lived, social, and ecological bodies — the triadic awareness that the Techno Body later made four.", use:"Cited for Social Presencing Theater: a cultivated attunement bridging the lived, social, and ecological bodies — the triadic awareness the Techno Body later made four.",sec:true},
+  {id:"c_ingold", label:"grip as relational achievement", group:"method", kind:"Anthropology / skill", src:"Ingold (2011)", note:"Practical grip as an ongoing relational achievement, not a portable competence stored inside the worker. Grounds the withdrawal of grip when a worker is displaced.", use:"Used in the Techno Body account: practical grip is an ongoing relational achievement, not a portable competence stored inside the worker, so it falls away when the worker is displaced.",sec:true},
+  {id:"c_gherardi06", label:"knowing as practice-texture", group:"embod", kind:"Practice / knowing", src:"Gherardi (2006)", note:"Organizational knowledge as the texture of workplace learning. Practice-based backdrop to embodied knowing.", use:"Cited for organizational knowledge as the texture of workplace learning; practice-based backdrop to embodied knowing.",sec:true},
+  {id:"c_heaphy", label:"embodied relational competence", group:"embod", kind:"Embodiment / relational", src:"Heaphy, Locke & Booth (2016)", note:"Embodied relational competence in boundary-spanning work. Part of the wave bringing the body into organizational performance.", use:"Cited as part of the wave bringing the body into organizational performance and relational competence.",sec:true},
+  {id:"c_bouty", label:"co-production of coordination & bodies", group:"embod", kind:"Embodiment / coordination", src:"Bouty & Godé (2022)", note:"Co-production of coordination and bodies in a display squadron. The body entering organizational coordination.", use:"Cited for the co-production of coordination and bodies; the body entering organizational coordination.",sec:true},
+  {id:"c_hyde", label:"the ageing body at work", group:"embod", kind:"Embodiment / ageing", src:"Hyde et al. (2014)", note:"The aged body and the organization of later life. Bodies age, decline, and recover within organizational arrangements.", use:"Cited for how organizations participate in how bodies age, decline, and are managed in later life.",sec:true},
+  {id:"c_kulkarni", label:"bodily difference in careers", group:"embod", kind:"Embodiment / disability", src:"Kulkarni & Gopakumar (2014)", note:"Career strategies of people with disabilities. Part of how organizations participate in how bodily difference is lived.", use:"Cited for how organizations participate in how bodily difference (disability) is lived and managed in careers.",sec:true},
+  {id:"c_zeyen", label:"body-centric meaning-making", group:"embod", kind:"Embodiment / disability", src:"Zeyen & Branzei (2023)", note:"Disabled at work: body-centric cycles of meaning-making. Body as site of organizational meaning.", use:"Cited for body-centric cycles of meaning-making among disabled workers; the body as a site of organizational meaning.",sec:true},
+  {id:"c_ellingson", label:"the researcher's body (method)", group:"embod", kind:"Embodied method", src:"Ellingson (2006)", note:"Writing researchers' bodies into qualitative research. Supports the 'from the body' methodological register.", use:"Cited for writing researchers' bodies into qualitative research; supports the 'from the body' methodological register.",sec:true},
+  {id:"c_thanem", label:"embodied research methods", group:"embod", kind:"Embodied method", src:"Thanem & Knights (2019)", note:"Embodied research methods. The researcher's body as part of the method.", use:"Cited for embodied research methods: the researcher's body as part of the method.",sec:true},
+  {id:"c_bradbury", label:"the space between", group:"process", kind:"Relationality", src:"Bradbury & Lichtenstein (2000)", note:"Relationality in organizational research: 'the space between.' Early relational-ontology marker the paper builds forward from.", use:"Cited as an early relational-ontology marker ('the space between') that the paper builds forward from.",sec:true},
+  {id:"c_langley", label:"the process turn", group:"process", kind:"Process ontology", src:"Langley et al. (2013)", note:"Process studies of change: temporality, activity, flow. The relational/process turn the paper joins — adding the body.", use:"Cited for the process turn (temporality, activity, flow) that the paper joins, adding the body and the question of whose bodies carry the consequences.",sec:true},
+  {id:"c_uhlbien", label:"relational leadership", group:"process", kind:"Relational leadership", src:"Uhl-Bien (2006)", note:"Relational leadership: leadership emerges through relational processes. Supports relational organizing.", use:"Cited for relational leadership: leadership emerges through relational processes; supports the relational account of organizing.",sec:true},
+  {id:"c_weick", label:"heedful interrelating", group:"process", kind:"Collective mind", src:"Weick & Roberts (1993)", note:"Collective mind / heedful interrelating on flight decks. Collective action as interrelating — a relational precedent.", use:"Cited for collective mind / heedful interrelating on flight decks: collective action as interrelating, a relational precedent for organizational knowing.",sec:true},
+  {id:"c_orlikowski07", label:"sociomaterial practices", group:"systems", kind:"Sociomateriality", src:"Orlikowski (2007)", note:"Sociomaterial practices: technology constitutively entangled with work. Feeds the inseparability re-grounded in the body.", use:"Cited for sociomaterial practices: technology constitutively entangled with work; feeds the inseparability the paper re-grounds in the body.",sec:true},
+  {id:"c_whitemancooper", label:"ecological sensemaking", group:"ethics", kind:"Ecological sensemaking", src:"Whiteman & Cooper (2011)", note:"Ecological sensemaking. Founding move for the ecological-embeddedness strand behind Earth Body.", use:"Cited as the founding move for ecological sensemaking, behind the ecological-embeddedness strand that grounds the Earth Body.",sec:true},
+  {id:"c_bansal", label:"nested systems interdependence", group:"ethics", kind:"Systems / sustainability", src:"Bansal et al. (2021)", note:"A systems perspective on sustainability: nested, emergent interdependence. Interdependence mapped, but not lived — the gap the body fills.", use:"Cited for the systems perspective on sustainability (nested, emergent interdependence). Used to show that interdependence can be mapped while the relations through which it is lived remain out of view.",sec:true},
+  {id:"c_banerjee", label:"systems holism (Anthropocene)", group:"ethics", kind:"Anthropocene critique", src:"Banerjee & Arjaliès (2021)", note:"Organization theory in the age of the Anthropocene. A systems holism held up for critique — a different object from the somatic Whole.", use:"Cited in the positioning as a systems holism held up for critique in the Anthropocene — a different object from the somatic Whole the paper develops.",sec:true},
+  {id:"c_albareda", label:"regenerative organizing", group:"ethics", kind:"Regenerative organizing", src:"Albareda & Branzei (2025)", note:"Regenerative organizing of degenerated natural commons. An extension site: letting backgrounded Earth bodies re-enter attention.", use:"Cited as an extension site: regenerative organizing depends on letting backgrounded Earth bodies re-enter collective attention.",sec:true},
+  {id:"c_friedrich", label:"more-than-human organizing", group:"ethics", kind:"Posthuman / more-than-human", src:"Friedrich (2026)", note:"Beyond human democratic organizing. Evidence the Baradian more-than-human strand is active and still gathering — the strand this paper belongs to.", use:"Cited as evidence that the Baradian more-than-human strand is active and still gathering, the strand to which the paper belongs.",sec:true},
+  {id:"c_jorgensen", label:"atmospheres as half-things", group:"ethics", kind:"Atmospheres", src:"Jørgensen & Beyes (2023)", note:"Organizational atmospheres as half-things: sensed, not reducible to objects. The nearest precedent for a sensed Whole — but diffused as atmosphere, not carried in differentiated bodies.", use:"Cited as the nearest precedent for a sensed (not aggregated) Whole: organizational atmospheres as half-things. The One Body is likewise sensed, but carried in differentiated bodies rather than diffused as atmosphere.",sec:true},
+  {id:"c_alaimo", label:"trans-corporeality", group:"ethics", kind:"More-than-human / matter", src:"Alaimo (2010)", note:"Bodily natures: trans-corporeality. The boundary that holds while remaining materially crossed — supports porous Earth Body.", use:"Cited for trans-corporeality: a boundary that holds while remaining materially crossed. Supports the porous Earth Body.",sec:true},
+  {id:"c_abram", label:"the more-than-human sensuous", group:"ethics", kind:"More-than-human / sensuous", src:"Abram (1996)", note:"The spell of the sensuous: a more-than-human world. Heat and cold as an active medium of sensuous encounter, not a passive setting.", use:"Used in the Earth Body accounts: heat and cold are not a passive setting but an active medium of sensuous encounter in a more-than-human world.",sec:true},
+  {id:"c_neimanis", label:"porous bodies of water", group:"ethics", kind:"More-than-human / water", src:"Neimanis (2017)", note:"Bodies of water: porous material continuity. Bodies have contours without being sealed — earthly flows cross the shop floor.", use:"Used for porous material continuity: bodies have contours without being sealed, and the factory redirects earthly flows without ending them.",sec:true},
+  {id:"c_hadjimichael23", label:"phronetic improvisation", group:"ethics", kind:"Virtue / phronesis", src:"Hadjimichael & Tsoukas (2023)", note:"Phronetic improvisation: judgment attuned to unfolding circumstances. The virtue-ethics lens response-ability is positioned against/alongside.", use:"Cited for phronetic improvisation (judgment attuned to unfolding circumstances) as one of the virtue-ethics lenses response-ability is positioned alongside and beyond.",sec:true},
+  {id:"c_shotter", label:"phronesis / art of judgment", group:"ethics", kind:"Virtue / phronesis", src:"Shotter & Tsoukas (2014)", note:"In search of phronesis: the art of judgment. Situated practical wisdom — one of the ethics lenses the paper moves beyond to the Whole.", use:"Cited for phronesis as the art of situated judgment; one of the ethics lenses the paper moves beyond to the scale of the Whole.",sec:true},
+  {id:"c_sandberg", label:"practical rationality", group:"process", kind:"Practical rationality", src:"Sandberg & Tsoukas (2011)", note:"Grasping the logic of practice: practical rationality through situated engagement. Grounds the phronetic structure of the worker's judgment.", use:"Used to ground the phronetic structure of the worker's judgment: practical rationality arises through situated engagement, from within the situation.",sec:true},
+  {id:"c_cornelissen", label:"theorizing by critique & synthesis", group:"process", kind:"Field framing", src:"Cornelissen & Höllerer (2020)", note:"Introduces Organization Theory as a space for theorizing by critique and synthesis — the genre this paper claims for itself.", use:"Used to name the paper's genre: it proceeds by critique and synthesis, in the sense Organization Theory has claimed for itself.",sec:true},
+  {id:"c_eu", label:"CSRD reporting mandate", group:"ethics", kind:"Policy / context", src:"European Union (2022, CSRD)", note:"Corporate Sustainability Reporting Directive. Regulatory context in which backgrounded bodies are pressed toward visibility.", use:"Cited as regulatory context (the CSRD) in which backgrounded bodies are pressed toward organizational visibility.",sec:true},
 ];
 
-// Edge types:
-//  builds   = Elif builds her spine FROM this source (grounds)
-//  critiques= Elif critiques / turns / diagnoses
-//  ally     = shared ground / interlocutor (near but distinct)
-//  fills    = this spine element FILLS this gap
-//  exposes  = this source/strand EXPOSES (reveals) this gap
 const LINKS = [
-  // spine internal
-  {s:"fourbodies", t:"onebody", type:"ally", lbl:"compose"},
-  {s:"somrel", t:"onebody", type:"ally", lbl:"holds together"},
-  {s:"somrel", t:"fourbodies", type:"ally", lbl:"prevents collapse"},
-  {s:"egologos", t:"onebody", type:"ally", lbl:"movement of"},
-  {s:"respons", t:"egologos", type:"ally", lbl:"ethical face of"},
-  {s:"respons", t:"onebody", type:"ally", lbl:"scales to"},
+  // contribution anchors -> One Body
+  {s:"contrib_whole", t:"onebody", type:"ally", lbl:"a contribution to"},
+  // body as mattering: the mechanism of Contribution 1
+  {s:"body_mattering", t:"onebody", type:"ally", lbl:"how the Whole becomes perceptible"},
+  {s:"body_mattering", t:"contrib_whole", type:"ally", lbl:"mechanism of"},
+  {s:"body_mattering", t:"contrib_four", type:"ally", lbl:"which body comes to matter"},
+  {s:"body_mattering", t:"c_barad", type:"builds", lbl:"Barad's double sense of mattering"},
+  {s:"body_mattering", t:"c_harding", type:"ally", lbl:"matter that embodies"},
+  // phronetic organizing: the mechanism of the Return of the Excluded (Ego-phronesis-Logos)
+  {s:"phronetic_org", t:"onebody", type:"ally", lbl:"re-enfolds the backgrounded bodies"},
+  {s:"phronetic_org", t:"contrib_haunt", type:"ally", lbl:"mechanism of"},
+  {s:"phronetic_org", t:"c_hadjimichael23", type:"builds", lbl:"phronetic improvisation"},
+  {s:"phronetic_org", t:"c_shotter", type:"builds", lbl:"art of judgment"},
+  {s:"phronetic_org", t:"c_sandberg", type:"builds", lbl:"practical rationality"},
+  {s:"phronetic_org", t:"c_levin", type:"ally", lbl:"the Logos opening"},
+  {s:"contrib_four", t:"onebody", type:"ally", lbl:"a contribution to"},
+  {s:"contrib_haunt", t:"onebody", type:"ally", lbl:"a contribution to"},
+  {s:"contrib_ethics", t:"onebody", type:"ally", lbl:"a contribution to"},
+  // gaps -> their contribution
+  {s:"contrib_whole", t:"gap_join", type:"fills", lbl:"fills"},
+  {s:"contrib_whole", t:"gap_whole", type:"fills", lbl:"fills"},
+  {s:"contrib_ethics", t:"gap_ethics", type:"fills", lbl:"fills"},
+  {s:"contrib_four", t:"gap_fourmode", type:"fills", lbl:"fills"},
+  // each source concept -> its contribution
+  {s:"contrib_whole", t:"c_barad", type:"builds", lbl:"intra-action / the cut"},
+  {s:"contrib_whole", t:"c_bohm", type:"builds", lbl:"soma-significance"},
+  {s:"contrib_whole", t:"c_bortoft", type:"builds", lbl:"resists the counterfeit whole"},
+  {s:"contrib_whole", t:"c_merleau", type:"builds", lbl:"the lived body"},
+  {s:"contrib_whole", t:"c_whitehead", type:"builds", lbl:"becoming is constitutive"},
+  {s:"contrib_whole", t:"c_kupers", type:"critiques", lbl:"Whole, but by integration"},
+  {s:"contrib_whole", t:"c_acker", type:"builds", lbl:"a wave of the body"},
+  {s:"contrib_whole", t:"c_hochschild", type:"builds", lbl:"emotional labour"},
+  {s:"contrib_whole", t:"c_witz", type:"builds", lbl:"aesthetic labour"},
+  {s:"contrib_whole", t:"c_harding", type:"ally", lbl:"agentive flesh"},
+  {s:"contrib_whole", t:"c_lawrence", type:"ally", lbl:"organizational body work"},
+  {s:"contrib_whole", t:"c_gherardi06", type:"ally", lbl:"knowing as practice"},
+  {s:"contrib_whole", t:"c_heaphy", type:"ally", lbl:"embodied relational competence"},
+  {s:"contrib_whole", t:"c_bouty", type:"ally", lbl:"coordination & bodies"},
+  {s:"contrib_whole", t:"c_hyde", type:"builds", lbl:"the ageing body"},
+  {s:"contrib_whole", t:"c_kulkarni", type:"builds", lbl:"bodily difference"},
+  {s:"contrib_whole", t:"c_zeyen", type:"builds", lbl:"body-centric meaning"},
+  {s:"contrib_whole", t:"c_fotaki", type:"ally", lbl:"affect in organizing"},
+  {s:"contrib_whole", t:"c_gherardi", type:"ally", lbl:"bodies as effects of relations"},
+  {s:"contrib_whole", t:"c_dale", type:"critiques", lbl:"names the separation problem"},
+  {s:"contrib_whole", t:"c_hadjimichael24", type:"ally", lbl:"phenomenal body"},
+  {s:"contrib_whole", t:"c_ellingson", type:"ally", lbl:"'from the body' method"},
+  {s:"contrib_whole", t:"c_thanem", type:"ally", lbl:"embodied method"},
+  {s:"contrib_whole", t:"c_scheper", type:"builds", lbl:"the mindful body"},
+  {s:"contrib_whole", t:"c_hanna", type:"builds", lbl:"the somatic tradition"},
+  {s:"contrib_whole", t:"c_hayashi", type:"builds", lbl:"triadic attunement"},
+  {s:"contrib_whole", t:"c_dejaegher", type:"ally", lbl:"participatory sense-making"},
+  {s:"contrib_whole", t:"c_bradbury", type:"builds", lbl:"the space between"},
+  {s:"contrib_whole", t:"c_langley", type:"builds", lbl:"the process turn"},
+  {s:"contrib_whole", t:"c_uhlbien", type:"ally", lbl:"relational leadership"},
+  {s:"contrib_whole", t:"c_weick", type:"ally", lbl:"heedful interrelating"},
+  {s:"contrib_whole", t:"c_tsoukaschia", type:"critiques", lbl:"Whole as becoming, un-named"},
+  {s:"contrib_whole", t:"c_hernes", type:"ally", lbl:"process holds time"},
+  {s:"contrib_whole", t:"c_cornelissen", type:"ally", lbl:"critique + synthesis genre"},
+  {s:"contrib_four", t:"c_bertalanffy", type:"critiques", lbl:"relations after the terms"},
+  {s:"contrib_four", t:"c_scott", type:"critiques", lbl:"organization-as-system"},
+  {s:"contrib_four", t:"c_katzkahn", type:"critiques", lbl:"re-grounds the open-system Whole"},
+  {s:"contrib_four", t:"c_orlikowski", type:"builds", lbl:"sociomaterial inseparability → Techno"},
+  {s:"contrib_four", t:"c_orlikowski07", type:"builds", lbl:"sociomaterial practices"},
+  {s:"contrib_four", t:"c_russo", type:"builds", lbl:"Techno Body poietic"},
+  {s:"contrib_four", t:"c_ingold", type:"builds", lbl:"grip as relation (Techno)"},
+  {s:"contrib_four", t:"c_williams", type:"builds", lbl:"Earth Body / ecology"},
+  {s:"contrib_four", t:"c_whitemancooper", type:"builds", lbl:"ecological sensemaking"},
+  {s:"contrib_four", t:"c_dentoni", type:"builds", lbl:"heat as organizing (Earth)"},
+  {s:"contrib_four", t:"c_alaimo", type:"builds", lbl:"trans-corporeality (Earth)"},
+  {s:"contrib_four", t:"c_abram", type:"builds", lbl:"sensuous medium (Earth)"},
+  {s:"contrib_four", t:"c_neimanis", type:"builds", lbl:"porous continuity (Earth)"},
+  {s:"contrib_four", t:"c_ergene", type:"ally", lbl:"naturecultural becoming"},
+  {s:"contrib_four", t:"c_bansal", type:"critiques", lbl:"interdependence mapped, not lived"},
+  {s:"contrib_four", t:"c_banerjee", type:"critiques", lbl:"systems holism up for critique"},
+  {s:"contrib_four", t:"c_eu", type:"ally", lbl:"reporting context (CSRD)"},
+  {s:"contrib_four", t:"c_harris", type:"critiques", lbl:"deferred difference"},
+  {s:"contrib_haunt", t:"c_levin", type:"builds", lbl:"cognitive light cones → Ego/Logos"},
+  {s:"contrib_haunt", t:"c_sandberg", type:"builds", lbl:"practical rationality (Logos)"},
+  {s:"contrib_ethics", t:"c_pullen", type:"ally", lbl:"dialogized corporeal ethics"},
+  {s:"contrib_ethics", t:"c_gkeredakis", type:"builds", lbl:"collective ethical sensemaking"},
+  {s:"contrib_ethics", t:"c_roy", type:"critiques", lbl:"beyond procedure"},
+  {s:"contrib_ethics", t:"c_werner", type:"critiques", lbl:"character made somatic"},
+  {s:"contrib_ethics", t:"c_hadjimichael23", type:"ally", lbl:"phronetic improvisation"},
+  {s:"contrib_ethics", t:"c_shotter", type:"ally", lbl:"art of judgment"},
+  {s:"contrib_ethics", t:"c_albareda", type:"ally", lbl:"regenerative organizing"},
+  {s:"contrib_ethics", t:"c_friedrich", type:"ally", lbl:"more-than-human organizing"},
+  {s:"contrib_ethics", t:"c_jorgensen", type:"ally", lbl:"atmospheres / sensed Whole"},
+  // concepts that also expose a gap
+  {s:"c_barad", t:"gap_join", type:"exposes", lbl:"knows the cut, not the Whole"},
+  {s:"c_bortoft", t:"gap_join", type:"exposes", lbl:"diagnoses the counterfeit"},
+  {s:"c_kupers", t:"gap_join", type:"exposes", lbl:"knows the Whole, by integration"},
+  {s:"c_tsoukaschia", t:"gap_whole", type:"exposes", lbl:"Whole only as becoming"},
+  {s:"c_katzkahn", t:"gap_whole", type:"exposes", lbl:"systems holism for critique"},
+  {s:"c_banerjee", t:"gap_whole", type:"exposes", lbl:"holism as critique-object"},
+  {s:"c_jorgensen", t:"gap_whole", type:"exposes", lbl:"nearest precedent"},
+  {s:"c_roy", t:"gap_ethics", type:"exposes", lbl:"ethics at the procedure"},
+  {s:"c_werner", t:"gap_ethics", type:"exposes", lbl:"character as narrative"},
+  {s:"c_acker", t:"gap_fourmode", type:"exposes", lbl:"body, not four modes"},
+  {s:"c_harris", t:"gap_fourmode", type:"exposes", lbl:"deferred difference"},
+  {s:"c_pullen", t:"gap_fourmode", type:"exposes", lbl:"corporeal, not four-mode Whole"},
 
-  // builds FROM relational ground
-  {s:"onebody", t:"barad", type:"builds", lbl:"adds unthematized Whole to"},
-  {s:"somrel", t:"barad", type:"builds", lbl:"intra-action"},
-  {s:"onebody", t:"bohm", type:"builds", lbl:"soma-significance / enfolding"},
-  {s:"onebody", t:"bortoft", type:"critiques", lbl:"takes the diagnosis"},
-  {s:"egologos", t:"levin", type:"builds", lbl:"cognitive horizons"},
-  {s:"somrel", t:"merleau", type:"builds", lbl:"lived body"},
-  {s:"fourbodies", t:"whitehead", type:"builds", lbl:"becoming / the moment"},
-
-  // veins -> spine
-  {s:"fourbodies", t:"acker", type:"builds", lbl:"which body is excluded"},
-  {s:"fourbodies", t:"dale", type:"critiques", lbl:"answers separation"},
-  {s:"somrel", t:"gherardi", type:"ally", lbl:"bodies as effects of relations"},
-  {s:"somrel", t:"fotaki", type:"ally", lbl:"affect strand"},
-  {s:"fourbodies", t:"ergene", type:"ally", lbl:"becoming naturecultural"},
-  {s:"onebody", t:"harding", type:"ally", lbl:"agentive flesh"},
-  {s:"onebody", t:"hochschild", type:"builds", lbl:"a wave of the body"},
-  {s:"onebody", t:"witz", type:"builds", lbl:"a wave of the body"},
-  {s:"egologos", t:"hadjimichael24", type:"ally", lbl:"phenomenal body"},
-  {s:"onebody", t:"lawrence", type:"ally", lbl:"body work field"},
-
-  // systems -> spine
-  {s:"onebody", t:"katzkahn", type:"critiques", lbl:"re-grounds the Whole"},
-  {s:"onebody", t:"scott", type:"critiques", lbl:"org-as-system"},
-  {s:"onebody", t:"bertalanffy", type:"critiques", lbl:"relations after terms"},
-  {s:"fourbodies", t:"orlikowski", type:"builds", lbl:"inseparability → body"},
-  {s:"fourbodies", t:"russo", type:"builds", lbl:"Techno Body poietic"},
-  {s:"russo", t:"barad", type:"ally", lbl:"matter participates in knowing"},
-  {s:"russo", t:"orlikowski", type:"ally", lbl:"technology constitutive, not instrument"},
-  {s:"russo", t:"orlikowski07", type:"ally", lbl:"sociomaterial agency"},
-  {s:"russo", t:"tsoukaschia", type:"ally", lbl:"poietic / processual character"},
-
-  // process -> spine
-  {s:"onebody", t:"tsoukaschia", type:"critiques", lbl:"Whole as becoming, un-named"},
-  {s:"fourbodies", t:"hernes", type:"ally", lbl:"process holds time"},
-
-  // ethics -> spine
-  {s:"respons", t:"barad", type:"builds", lbl:"ethico-onto-epistemology"},
-  {s:"respons", t:"gkeredakis", type:"builds", lbl:"extends ethical sensemaking"},
-  {s:"respons", t:"roy", type:"critiques", lbl:"beyond procedure"},
-  {s:"respons", t:"werner", type:"critiques", lbl:"character made somatic"},
-  {s:"respons", t:"pullen", type:"ally", lbl:"corporeal ethics, but ontological"},
-  {s:"fourbodies", t:"williams", type:"builds", lbl:"Earth Body / ecology"},
-  {s:"fourbodies", t:"dentoni", type:"builds", lbl:"heat as organizing"},
-
-  // strands EXPOSE gaps
-  {s:"barad", t:"gap_join", type:"exposes", lbl:"knows the cut, not the Whole"},
-  {s:"bortoft", t:"gap_join", type:"exposes", lbl:"diagnoses the counterfeit"},
-  {s:"tsoukaschia", t:"gap_whole", type:"exposes", lbl:"Whole only as becoming"},
-  {s:"katzkahn", t:"gap_whole", type:"exposes", lbl:"systems holism up for critique"},
-  {s:"roy", t:"gap_ethics", type:"exposes", lbl:"ethics at the procedure"},
-  {s:"werner", t:"gap_ethics", type:"exposes", lbl:"character as narrative"},
-  {s:"acker", t:"gap_fourmode", type:"exposes", lbl:"body, but not four modes"},
-  {s:"harris", t:"gap_fourmode", type:"exposes", lbl:"deferred difference"},
-  {s:"pullen", t:"gap_fourmode", type:"exposes", lbl:"corporeal, not four-mode Whole"},
-
-  // spine FILLS gaps
-  {s:"onebody", t:"gap_join", type:"fills", lbl:"joins the two halves"},
-  {s:"onebody", t:"gap_whole", type:"fills", lbl:"a somatic Whole"},
-  {s:"fourbodies", t:"gap_fourmode", type:"fills", lbl:"four modes bear on the Whole"},
-  {s:"somrel", t:"gap_fourmode", type:"fills", lbl:"differentiated presence"},
-  {s:"respons", t:"gap_ethics", type:"fills", lbl:"ethics as response-ability"},
-
-  // ===== SECONDARY SOURCES: ties =====
-  // method / relational ground
-  {s:"somrel", t:"dejaegher", type:"ally", lbl:"participatory sense-making"},
-  {s:"somrel", t:"scheper", type:"builds", lbl:"mindful body"},
-  {s:"somrel", t:"hanna", type:"builds", lbl:"extends somatics"},
-  {s:"fourbodies", t:"hayashi", type:"builds", lbl:"triadic → four bodies"},
-  {s:"egologos", t:"ingold", type:"builds", lbl:"practical grip as relation"},
-  // embodiment waves
-  {s:"onebody", t:"gherardi06", type:"ally", lbl:"practice-based knowing"},
-  {s:"onebody", t:"heaphy", type:"ally", lbl:"body work wave"},
-  {s:"onebody", t:"bouty", type:"ally", lbl:"body work wave"},
-  {s:"fourbodies", t:"hyde", type:"builds", lbl:"ageing body"},
-  {s:"fourbodies", t:"kulkarni", type:"builds", lbl:"bodily difference"},
-  {s:"fourbodies", t:"zeyen", type:"builds", lbl:"bodily difference"},
-  {s:"somrel", t:"ellingson", type:"ally", lbl:"'from the body' method"},
-  {s:"somrel", t:"thanem", type:"ally", lbl:"embodied method"},
-  // process / relational
-  {s:"onebody", t:"bradbury", type:"builds", lbl:"space between"},
-  {s:"onebody", t:"langley", type:"builds", lbl:"process turn joined"},
-  {s:"egologos", t:"uhlbien", type:"ally", lbl:"relational process"},
-  {s:"egologos", t:"weick", type:"ally", lbl:"heedful interrelating"},
-  // systems / sociomateriality
-  {s:"fourbodies", t:"orlikowski07", type:"builds", lbl:"sociomaterial practices"},
-  // ethics / ecology / more-than-human
-  {s:"fourbodies", t:"whitemancooper", type:"builds", lbl:"ecological sensemaking"},
-  {s:"onebody", t:"bansal", type:"critiques", lbl:"interdependence mapped, not lived"},
-  {s:"onebody", t:"banerjee", type:"critiques", lbl:"systems holism up for critique"},
-  {s:"banerjee", t:"gap_whole", type:"exposes", lbl:"holism as critique-object"},
-  {s:"respons", t:"albareda", type:"ally", lbl:"regenerative organizing"},
-  {s:"respons", t:"friedrich", type:"ally", lbl:"the strand still gathering"},
-  {s:"onebody", t:"jorgensen", type:"ally", lbl:"sensed Whole, but as atmosphere"},
-  {s:"jorgensen", t:"gap_whole", type:"exposes", lbl:"nearest precedent"},
-  {s:"fourbodies", t:"alaimo", type:"builds", lbl:"trans-corporeality"},
-  {s:"fourbodies", t:"abram", type:"builds", lbl:"sensuous medium"},
-  {s:"fourbodies", t:"neimanis", type:"builds", lbl:"porous continuity"},
-  // phronesis / virtue ethics
-  {s:"respons", t:"hadjimichael23", type:"ally", lbl:"phronetic improvisation"},
-  {s:"respons", t:"shotter", type:"ally", lbl:"art of judgment"},
-  {s:"egologos", t:"sandberg", type:"builds", lbl:"practical rationality"},
-  // framing / context
-  {s:"onebody", t:"cornelissen", type:"ally", lbl:"critique + synthesis genre"},
-  {s:"fourbodies", t:"eu", type:"ally", lbl:"reporting context"},
+  // ---- tradition layer: each tradition -> the framework ----
+  {s:"onebody", t:"trad_relational", type:"builds", lbl:"relations precede the terms"},
+  {s:"onebody", t:"trad_process", type:"builds", lbl:"the Whole as becoming"},
+  {s:"onebody", t:"trad_sociomat", type:"builds", lbl:"inseparability, re-grounded in the body"},
+  {s:"onebody", t:"trad_systems", type:"critiques", lbl:"re-grounds the need for the Whole"},
+  // ---- intersections among the ontological traditions (foundation layer, internal) ----
+  {s:"trad_systems", t:"trad_relational", type:"builds", lbl:"its more-than-additive intuition moves toward relational ontology"},
+  {s:"trad_systems", t:"trad_process", type:"builds", lbl:"carried forward into process ontology"},
+  {s:"trad_sociomat", t:"trad_systems", type:"critiques", lbl:"inseparability, but sharpened past element-first holism"},
+  {s:"trad_sociomat", t:"trad_relational", type:"ally", lbl:"constitutive inseparability is relational"},
+  {s:"trad_process", t:"trad_relational", type:"ally", lbl:"paired as 'relational and process ontologies'"},
+  // ---- each source concept -> its ontological tradition ----
+  {s:"trad_relational", t:"c_barad", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_bohm", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_bortoft", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_levin", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_harding", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_gherardi", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_fotaki", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_ergene", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_dejaegher", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_bradbury", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_uhlbien", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_weick", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_alaimo", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_abram", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_neimanis", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_friedrich", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_jorgensen", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_merleau", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_dale", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_kupers", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_scheper", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_hanna", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_hayashi", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_ingold", type:"ally", lbl:"grounds"},
+  {s:"trad_process", t:"c_whitehead", type:"ally", lbl:"grounds"},
+  {s:"trad_process", t:"c_tsoukaschia", type:"ally", lbl:"grounds"},
+  {s:"trad_process", t:"c_hernes", type:"ally", lbl:"grounds"},
+  {s:"trad_process", t:"c_langley", type:"ally", lbl:"grounds"},
+  {s:"trad_process", t:"c_sandberg", type:"ally", lbl:"grounds"},
+  {s:"trad_process", t:"c_cornelissen", type:"ally", lbl:"grounds"},
+  {s:"trad_process", t:"c_gherardi06", type:"ally", lbl:"grounds"},
+  {s:"trad_process", t:"c_hadjimichael24", type:"ally", lbl:"grounds"},
+  {s:"trad_process", t:"c_hadjimichael23", type:"ally", lbl:"grounds"},
+  {s:"trad_process", t:"c_shotter", type:"ally", lbl:"grounds"},
+  {s:"trad_sociomat", t:"c_orlikowski", type:"ally", lbl:"grounds"},
+  {s:"trad_sociomat", t:"c_orlikowski07", type:"ally", lbl:"grounds"},
+  {s:"trad_sociomat", t:"c_russo", type:"ally", lbl:"grounds"},
+  {s:"trad_systems", t:"c_bertalanffy", type:"ally", lbl:"grounds"},
+  {s:"trad_systems", t:"c_scott", type:"ally", lbl:"grounds"},
+  {s:"trad_systems", t:"c_katzkahn", type:"ally", lbl:"grounds"},
+  {s:"trad_systems", t:"c_bansal", type:"ally", lbl:"grounds"},
+  {s:"trad_systems", t:"c_banerjee", type:"ally", lbl:"grounds"},
+  {s:"trad_systems", t:"c_williams", type:"ally", lbl:"grounds"},
+  {s:"trad_systems", t:"c_whitemancooper", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_dentoni", type:"ally", lbl:"grounds (Barad's diffraction)"},
+  // ---- bridge sources: a second tradition tie, so the connecting work is visible ----
+  {s:"trad_systems", t:"c_dentoni", type:"exposes", lbl:"starts from a systems condition (heat) — bridged to relational"},
+  {s:"trad_sociomat", t:"c_dentoni", type:"exposes", lbl:"heat as a material condition that constitutively shapes the organizational"},
+  {s:"trad_relational", t:"c_williams", type:"exposes", lbl:"carries systems interdependence into the relational turn"},
+  {s:"trad_systems", t:"c_orlikowski", type:"exposes", lbl:"sharpens systems interdependence into inseparability"},
+  {s:"trad_systems", t:"c_russo", type:"exposes", lbl:"links sociomaterial/relational agency back to systems"},
+  {s:"trad_systems", t:"c_albareda", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_acker", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_hochschild", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_witz", type:"ally", lbl:"grounds"},
+  {s:"trad_process", t:"c_lawrence", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_heaphy", type:"ally", lbl:"grounds"},
+  {s:"trad_process", t:"c_bouty", type:"ally", lbl:"grounds"},
+  {s:"trad_process", t:"c_hyde", type:"ally", lbl:"grounds"},
+  {s:"trad_process", t:"c_kulkarni", type:"ally", lbl:"grounds"},
+  {s:"trad_process", t:"c_zeyen", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_ellingson", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_thanem", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_pullen", type:"ally", lbl:"grounds"},
+  {s:"trad_process", t:"c_gkeredakis", type:"ally", lbl:"grounds"},
+  {s:"trad_systems", t:"c_roy", type:"ally", lbl:"grounds"},
+  {s:"trad_process", t:"c_werner", type:"ally", lbl:"grounds"},
+  {s:"trad_relational", t:"c_harris", type:"ally", lbl:"grounds"},
+  {s:"trad_systems", t:"c_eu", type:"ally", lbl:"grounds"},
 ];
-
 </script>
 <script>
-const GROUPS = {
-  spine:{name:"Your spine", c:getCSS('--spine')},
-  gap:{name:"Gaps you fill", c:getCSS('--gap')},
-  barad:{name:"Relational ground", c:getCSS('--barad')},
-  embod:{name:"Body / embodiment", c:getCSS('--embod')},
-  procbody:{name:"Process + body", c:getCSS('--procbody')},
-  systems:{name:"Systems + sociomat.", c:getCSS('--systems')},
-  ethics:{name:"Ethics + more-than-human", c:getCSS('--ethics')},
-  process:{name:"Process ontology", c:getCSS('--process')},
-  method:{name:"Phenomenology", c:getCSS('--method')},
-};
-function getCSS(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
-const RELC = {builds:getCSS('--systems'), critiques:getCSS('--gap'), ally:getCSS('--procbody'), fills:getCSS('--spine'), exposes:'#c99a3a'};
+/* Tetra-Somatic One Body — concept network. Clean rebuild. */
+(function(){
+  "use strict";
+  function boot(){
+    var graphEl = document.getElementById('graph');
+    var detail  = document.getElementById('detail');
+    if(typeof d3 === 'undefined'){ graphEl.innerHTML = '<p style="padding:24px;font-family:sans-serif">Could not load the drawing library (d3).</p>'; return; }
+    if(typeof NODES === 'undefined' || typeof LINKS === 'undefined'){ graphEl.innerHTML = '<p style="padding:24px;font-family:sans-serif">Could not load the map data.</p>'; return; }
 
-const byId = Object.fromEntries(NODES.map(n=>[n.id,n]));
-const links = LINKS.map(l=>({...l, source:l.s, target:l.t}));
-const adj = {};
-NODES.forEach(n=>adj[n.id]=new Set());
-links.forEach(l=>{adj[l.s].add(l.t);adj[l.t].add(l.s);});
+    var css = function(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); };
+    var GROUPS = {
+      core:{name:"Tetra-Somatic One Body", c:css('--spine')},
+      c1:{name:"Living / Bodily Whole", c:css('--spine')},
+      c2:{name:"Four-Body Differentiation", c:css('--spine')},
+      c3:{name:"Return of the Excluded", c:css('--spine')},
+      c4:{name:"Ethics & Response-ability", c:css('--spine')},
+      cmech:{name:"Authored mechanisms", c:css('--spine')},
+      trad:{name:"Ontological traditions", c:css('--ink')},
+      gap:{name:"Gaps you fill", c:css('--gap')},
+      barad:{name:"Relational ground", c:css('--barad')},
+      embod:{name:"Body / embodiment", c:css('--embod')},
+      procbody:{name:"Process + body", c:css('--procbody')},
+      systems:{name:"Systems + sociomat.", c:css('--systems')},
+      ethics:{name:"Ethics + more-than-human", c:css('--ethics')},
+      process:{name:"Process ontology", c:css('--process')},
+      method:{name:"Phenomenology", c:css('--method')}
+    };
+    // The author's thematic nodes (centre + 4 contributions) are drawn black like the old spine.
+    var AUTHORED = {core:1,c1:1,c2:1,c3:1,c4:1,cmech:1};
+    function isAuth(d){ return !!AUTHORED[d.group]; }
+    var RELC = {builds:css('--systems'), critiques:css('--gap'), ally:css('--procbody'), fills:css('--spine'), exposes:'#c99a3a'};
+    var VERB = {builds:"builds from", critiques:"critiques / turns", ally:"allied with", fills:"fills", exposes:"exposes"};
 
-const active = new Set(Object.keys(GROUPS)); // all on
-let pinned = null;
+    var byId = {}; NODES.forEach(function(n){ byId[n.id]=n; });
+    var links = LINKS.map(function(l){ return {s:l.s,t:l.t,type:l.type,lbl:l.lbl, source:l.s, target:l.t}; });
+    var adj = {}; NODES.forEach(function(n){ adj[n.id]={}; });
+    links.forEach(function(l){ adj[l.s][l.t]=1; adj[l.t][l.s]=1; });
 
-// ---- chips ----
-const chipWrap = document.getElementById('group-chips');
-Object.entries(GROUPS).forEach(([k,g])=>{
-  const b=document.createElement('button');
-  b.className='chip'; b.dataset.g=k;
-  b.innerHTML=`<span class="dot" style="background:${g.c}"></span>${g.name}`;
-  b.onclick=()=>{ active.has(k)?active.delete(k):active.add(k); b.classList.toggle('off',!active.has(k)); applyFilter(); };
-  chipWrap.appendChild(b);
-});
+    var active = {}; Object.keys(GROUPS).forEach(function(k){ active[k]=true; });
+    var pinned = null;
 
-// ---- svg + force ----
-const graphEl = document.getElementById('graph');
-let W = graphEl.clientWidth, H = graphEl.clientHeight;
-const svg = d3.select('#graph').append('svg').attr('viewBox',[0,0,W,H]);
-const root = svg.append('g');
-svg.call(d3.zoom().scaleExtent([0.3,3]).on('zoom',e=>root.attr('transform',e.transform)));
+    // chips
+    var chipWrap = document.getElementById('group-chips');
+    Object.keys(GROUPS).forEach(function(k){
+      var g=GROUPS[k];
+      var b=document.createElement('button');
+      b.className='chip'; b.setAttribute('data-g',k);
+      b.innerHTML='<span class="dot" style="background:'+g.c+'"></span>'+g.name;
+      b.onclick=function(){ active[k]=!active[k]; b.classList.toggle('off',!active[k]); applyFilter(); };
+      chipWrap.appendChild(b);
+    });
 
-// arrow markers per relation colour
-const defs = svg.append('defs');
-Object.entries(RELC).forEach(([k,c])=>{
-  defs.append('marker').attr('id','ar-'+k).attr('viewBox','0 -5 10 10').attr('refX',22).attr('refY',0)
-   .attr('markerWidth',6).attr('markerHeight',6).attr('orient','auto')
-   .append('path').attr('d','M0,-4L8,0L0,4').attr('fill',c).attr('opacity',.7);
-});
+    var W = graphEl.clientWidth || 900, H = graphEl.clientHeight || 700;
+    var svg = d3.select('#graph').append('svg').attr('viewBox','0 0 '+W+' '+H);
+    var root = svg.append('g');
+    svg.call(d3.zoom().scaleExtent([0.3,3]).on('zoom',function(e){ root.attr('transform', e.transform); }));
 
-const link = root.append('g').selectAll('path').data(links).join('path')
-  .attr('class',d=>'link '+d.type)
-  .attr('stroke',d=>RELC[d.type])
-  .attr('stroke-width',d=>d.type==='fills'?2.2:1.3)
-  .attr('marker-end',d=>'url(#ar-'+d.type+')');
+    var defs = svg.append('defs');
+    Object.keys(RELC).forEach(function(k){
+      defs.append('marker').attr('id','ar-'+k).attr('viewBox','0 -5 10 10').attr('refX',20).attr('refY',0)
+        .attr('markerWidth',6).attr('markerHeight',6).attr('orient','auto')
+        .append('path').attr('d','M0,-4L8,0L0,4').attr('fill',RELC[k]).attr('opacity',.7);
+    });
 
-const ltext = root.append('g').selectAll('text').data(links).join('text')
-  .attr('class','ltext').text(d=>d.lbl);
+    var link = root.append('g').selectAll('line').data(links).join('line')
+      .attr('class',function(d){return 'link '+d.type;})
+      .attr('stroke',function(d){return RELC[d.type];})
+      .attr('stroke-width',function(d){return d.type==='fills'?2.2:1.3;})
+      .attr('stroke-dasharray',function(d){return d.type==='exposes'?'2,4':null;})
+      .attr('marker-end',function(d){return 'url(#ar-'+d.type+')';});
 
-const node = root.append('g').selectAll('g').data(NODES).join('g').attr('class','node')
-  .call(d3.drag()
-    .on('start',(e,d)=>{if(!e.active)sim.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y;})
-    .on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y;})
-    .on('end',(e,d)=>{if(!e.active)sim.alphaTarget(0);d.fx=null;d.fy=null;}));
+    var ltext = root.append('g').selectAll('text').data(links).join('text')
+      .attr('class','ltext').text(function(d){return d.lbl;});
 
-node.append('circle')
-  .attr('r',d=>d.group==='spine'?15:d.group==='gap'?14:d.key?12:d.sec?6:9)
-  .attr('fill',d=>GROUPS[d.group].c)
-  .attr('stroke',d=>d.group==='gap'?getCSS('--gap'):(d.group==='spine'?getCSS('--bg'):'none'))
-  .attr('stroke-width',d=>d.group==='gap'?2:d.group==='spine'?2:0)
-  .attr('fill-opacity',d=>d.group==='gap'?0.18:1);
-node.filter(d=>d.group==='gap').select('circle').attr('fill',getCSS('--gap'));
+    var node = root.append('g').selectAll('g').data(NODES).join('g').attr('class','node')
+      .style('cursor','pointer')
+      .call(d3.drag()
+        .on('start',function(e,d){ if(!e.active) sim.alphaTarget(0.2).restart(); d.fx=d.x; d.fy=d.y; })
+        .on('drag', function(e,d){ d.fx=e.x; d.fy=e.y; })
+        .on('end',  function(e,d){ if(!e.active) sim.alphaTarget(0); d.fx=d.x; d.fy=d.y; }));
 
-node.append('text')
-  .attr('x',d=>(d.group==='spine'||d.group==='gap'?18:d.sec?9:12))
-  .attr('y',4)
-  .attr('font-size',d=>d.group==='spine'?12.5:d.group==='gap'?12:d.key?11.5:d.sec?8.5:10)
-  .attr('fill-opacity',d=>d.sec?0.72:1)
-  .attr('font-weight',d=>(d.group==='spine'||d.group==='gap')?700:400)
-  .each(function(d){
-    const lines=d.label.split('\n'); const t=d3.select(this);
-    t.text(null);
-    lines.forEach((ln,i)=>t.append('tspan').attr('x',t.attr('x')).attr('dy',i?12:0).text(ln));
-  });
+    // invisible hit area (easy to hover/tap)
+    node.append('circle').attr('class','hit')
+      .attr('r',function(d){return isAuth(d)?32:d.group==='gap'?32:d.sec?20:24;})
+      .attr('fill','transparent');
 
-node.on('mouseenter',(e,d)=>{if(!pinned)focusNode(d);})
-    .on('mouseleave',()=>{if(!pinned)clearFocus();})
-    .on('click',(e,d)=>{e.stopPropagation(); pinned = (pinned===d.id?null:d.id); pinned?focusNode(d,true):clearFocus(); });
-svg.on('click',()=>{pinned=null;clearFocus();});
+    node.append('circle').attr('class','dot')
+      .attr('r',function(d){return d.group==='core'?18:d.group==='trad'?16:isAuth(d)?14:d.group==='gap'?13:d.key?11:d.sec?6:9;})
+      .attr('fill',function(d){return d.group==='trad'?css('--bg'):GROUPS[d.group].c;})
+      .attr('stroke',function(d){return d.group==='gap'?css('--gap'):d.group==='trad'?css('--ink'):(isAuth(d)?css('--bg'):'none');})
+      .attr('stroke-width',function(d){return d.group==='gap'?2:d.group==='trad'?2.5:isAuth(d)?2:0;})
+      .attr('stroke-dasharray',function(d){return d.group==='trad'?'4,3':null;})
+      .attr('fill-opacity',function(d){return d.group==='gap'?0.18:1;});
 
-const sim = d3.forceSimulation(NODES)
-  .force('link', d3.forceLink(links).id(d=>d.id).distance(d=>d.type==='fills'?70:d.type==='exposes'?80:95).strength(.4))
-  .force('charge', d3.forceManyBody().strength(-430))
-  .force('center', d3.forceCenter(W/2,H/2))
-  .force('collide', d3.forceCollide().radius(d=>d.group==='spine'?72:d.group==='gap'?92:d.sec?34:52))
-  .force('x', d3.forceX(d=>groupX(d)).strength(.08))
-  .force('y', d3.forceY(H/2).strength(.04))
-  .on('tick',ticked);
+    // bridge sources (works that connect two traditions) get a distinct outer ring
+    node.filter(function(d){return !!d.bridge;}).append('circle').attr('class','bridgering')
+      .attr('r',function(d){return (d.key?11:9)+5;})
+      .attr('fill','none')
+      .attr('stroke',css('--ink'))
+      .attr('stroke-width',1.3)
+      .attr('stroke-dasharray','2,2')
+      .attr('opacity',0.7);
 
-// nudge veins into rough columns: gaps centre-right, spine centre, sources around
-function groupX(d){
-  if(d.group==='spine') return W*0.42;
-  if(d.group==='gap') return W*0.62;
-  if(d.group==='barad'||d.group==='process'||d.group==='method') return W*0.18;
-  return W*0.80;
-}
+    node.append('text')
+      .attr('x',function(d){return (isAuth(d)||d.group==='gap'||d.group==='trad')?20:(d.sec?9:12);})
+      .attr('y',4)
+      .attr('font-size',function(d){return d.group==='core'?14:d.group==='trad'?12.5:isAuth(d)?12.5:d.group==='gap'?12:d.key?11:d.sec?8.5:10;})
+      .attr('fill-opacity',function(d){return d.sec?0.72:1;})
+      .attr('font-weight',function(d){return (isAuth(d)||d.group==='gap')?700:(d.group==='trad'?600:400);})
+      .attr('font-style',function(d){return d.group==='trad'?'italic':null;})
+      .each(function(d){
+        var lines=(d.label||'').split('\n'); var t=d3.select(this); t.text(null);
+        lines.forEach(function(ln,i){ t.append('tspan').attr('x', t.attr('x')).attr('dy', i?12:0).text(ln); });
+      });
 
-function ticked(){
-  link.attr('d',d=>{
-    const dx=d.target.x-d.source.x, dy=d.target.y-d.source.y;
-    return `M${d.source.x},${d.source.y}L${d.target.x},${d.target.y}`;
-  });
-  ltext.attr('x',d=>(d.source.x+d.target.x)/2).attr('y',d=>(d.source.y+d.target.y)/2);
-  node.attr('transform',d=>`translate(${d.x},${d.y})`);
-}
+    node.on('pointerover', function(e,d){ if(!pinned) focusNode(d); })
+        .on('pointerout',  function(){ if(!pinned) clearFocus(); })
+        .on('mouseenter',  function(e,d){ if(!pinned) focusNode(d); })
+        .on('mouseleave',  function(){ if(!pinned) clearFocus(); })
+        .on('click', function(e,d){ e.stopPropagation(); pinned = d.id; focusNode(d); });
+    svg.on('click', function(){ pinned=null; clearFocus(); });
 
-function focusNode(d, showLabels){
-  const keep=new Set([d.id,...adj[d.id]]);
-  node.classed('dim',n=>!keep.has(n.id));
-  link.classed('dim',l=>!(l.s===d.id||l.t===d.id));
-  ltext.style('opacity',l=>(l.s===d.id||l.t===d.id)?.9:0);
-  renderDetail(d);
-}
-function clearFocus(){
-  node.classed('dim',false); link.classed('dim',false); ltext.style('opacity',0);
-  document.getElementById('detail').innerHTML='<div class="empty">Hover a node to trace its ties. Click it to pin the detail here.<br><br><b>Black nodes</b> are your own concepts (the spine). <b>Red nodes</b> are the four gaps your paper works in. Colored nodes are your interlocutors, grouped by vein.</div>';
-}
+    // Each source concept feeds exactly one contribution; pull it toward that contribution's quadrant.
+    var parent = {};
+    links.forEach(function(l){ if(/^contrib_/.test(l.s) && !parent[l.t]) parent[l.t]=l.s; });
+    // angular target per contribution (around the centre)
+    var cx=W/2, cy=H/2, R=Math.min(W,H)*0.30;
+    var ANG = { contrib_whole:-2.5, contrib_four:-0.6, contrib_haunt:2.5, contrib_ethics:0.9 };
+    // authored mechanism nodes sit between the centre and their contribution's quadrant
+    var MECH = { body_mattering:'contrib_whole', phronetic_org:'contrib_haunt' };
+    // ontological traditions sit on the far outer ring, at their own angles
+    var TRAD_ANG = { trad_relational:-2.3, trad_process:2.3, trad_sociomat:0.35, trad_systems:-0.85 };
+    function anchorKey(d){
+      if(d.group==='c1') return 'contrib_whole';
+      if(d.group==='c2') return 'contrib_four';
+      if(d.group==='c3') return 'contrib_haunt';
+      if(d.group==='c4') return 'contrib_ethics';
+      return null;
+    }
+    function tx(d){
+      if(d.group==='core') return cx;
+      if(d.group==='trad') return cx+Math.cos(TRAD_ANG[d.id])*R*1.9;   // outer ring
+      if(MECH[d.id]) return cx+Math.cos(ANG[MECH[d.id]])*R*0.55;       // mechanism node, inner ring
+      var a = ANG[anchorKey(d)];
+      if(a!=null) return cx+Math.cos(a)*R;                             // contribution anchor
+      var pa = ANG[parent[d.id]];                                       // source → its contribution's angle
+      if(pa!=null) return cx+Math.cos(pa)*R*2.0;
+      return cx;
+    }
+    function ty(d){
+      if(d.group==='core') return cy;
+      if(d.group==='trad') return cy+Math.sin(TRAD_ANG[d.id])*R*1.9;
+      if(MECH[d.id]) return cy+Math.sin(ANG[MECH[d.id]])*R*0.55;
+      var a = ANG[anchorKey(d)];
+      if(a!=null) return cy+Math.sin(a)*R;
+      var pa = ANG[parent[d.id]];
+      if(pa!=null) return cy+Math.sin(pa)*R*2.0;
+      return cy;
+    }
 
-const VERB = {builds:"builds from", critiques:"critiques / turns", ally:"allied with", fills:"fills", exposes:"exposes"};
-function renderDetail(d){
-  const det=document.getElementById('detail');
-  const out = links.filter(l=>l.s===d.id).map(l=>({dir:'→',o:byId[l.t],type:l.type,lbl:l.lbl}));
-  const inc = links.filter(l=>l.t===d.id).map(l=>({dir:'←',o:byId[l.s],type:l.type,lbl:l.lbl}));
-  let html = `<div class="d-kind" style="color:${GROUPS[d.group].c}">${GROUPS[d.group].name} · ${d.kind||''}</div>`;
-  html += `<div class="d-title">${d.label.replace(/\n/g,' ')}</div>`;
-  html += `<div class="d-note">${d.note||''}</div>`;
-  if(out.length){ html+='<div class="d-rel"><h4>This node →</h4>';
-    out.forEach(r=>html+=relRow(r)); html+='</div>'; }
-  if(inc.length){ html+='<div class="d-rel"><h4>→ This node</h4>';
-    inc.forEach(r=>html+=relRow(r)); html+='</div>'; }
-  det.innerHTML=html;
-  det.querySelectorAll('.rel-item').forEach(el=>el.onclick=()=>{
-    const t=byId[el.dataset.id]; pinned=t.id; focusNode(t,true);
-  });
-}
-function relRow(r){
-  return `<div class="rel-item ${r.type}" data-id="${r.o.id}"><span class="rel-verb">${VERB[r.type]}</span> &nbsp;${r.o.label.replace(/\n/g,' ')} <span style="color:var(--muted)">— ${r.lbl}</span></div>`;
-}
+    var sim = d3.forceSimulation(NODES)
+      .force('link', d3.forceLink(links).id(function(d){return d.id;}).distance(function(d){return /^contrib_/.test(d.s)&&!/^(contrib_|gap_|onebody)/.test(d.t)?95:d.type==='fills'?70:120;}).strength(0.5))
+      .force('charge', d3.forceManyBody().strength(-560))
+      .force('center', d3.forceCenter(W/2,H/2))
+      .force('collide', d3.forceCollide().radius(function(d){return d.group==='core'?95:d.group==='trad'?70:isAuth(d)?82:d.group==='gap'?78:d.sec?42:58;}))
+      .force('x', d3.forceX(tx).strength(function(d){return d.group==='trad'?0.6:isAuth(d)?0.5:0.18;}))
+      .force('y', d3.forceY(ty).strength(function(d){return d.group==='trad'?0.6:isAuth(d)?0.5:0.18;}))
+      .alphaDecay(0.055)
+      .velocityDecay(0.45)
+      .on('tick', ticked);
 
-function applyFilter(){
-  node.style('display',n=>active.has(n.group)?null:'none');
-  link.style('display',l=>(active.has(byId[l.s].group)&&active.has(byId[l.t].group))?null:'none');
-  ltext.style('display',l=>(active.has(byId[l.s].group)&&active.has(byId[l.t].group))?null:'none');
-}
+    function ticked(){
+      link.attr('x1',function(d){return d.source.x;}).attr('y1',function(d){return d.source.y;})
+          .attr('x2',function(d){return d.target.x;}).attr('y2',function(d){return d.target.y;});
+      ltext.attr('x',function(d){return (d.source.x+d.target.x)/2;}).attr('y',function(d){return (d.source.y+d.target.y)/2;});
+      node.attr('transform',function(d){return 'translate('+d.x+','+d.y+')';});
+    }
 
-document.getElementById('reset').onclick=()=>{
-  active.clear(); Object.keys(GROUPS).forEach(k=>active.add(k));
-  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('off'));
-  applyFilter(); pinned=null; clearFocus();
-  svg.transition().duration(500).call(d3.zoom().transform, d3.zoomIdentity);
-  sim.alpha(.5).restart();
-};
+    function focusNode(d){
+      node.classed('dim',function(n){ return !(n.id===d.id || adj[d.id][n.id]); });
+      link.classed('dim',function(l){ return !(l.s===d.id || l.t===d.id); });
+      ltext.style('opacity',function(l){ return (l.s===d.id||l.t===d.id)?0.9:0; });
+      renderDetail(d);
+    }
+    function clearFocus(){
+      node.classed('dim',false); link.classed('dim',false); ltext.style('opacity',0);
+      detail.innerHTML='<div class="empty">Hover a concept to see which source brought it and how it is used in the paper. Click to pin it here.<br><br><b>Black</b> = your concepts. <b>Red-ringed</b> = the gaps you fill. <b>Coloured</b> = the key concept each cited source brings.</div>';
+    }
 
-// Caption box show/hide
-const capEl=document.getElementById('caption'), capReopen=document.getElementById('capReopen');
-document.getElementById('capClose').onclick=()=>{capEl.classList.add('hidden');capReopen.style.display='block';};
-capReopen.onclick=()=>{capEl.classList.remove('hidden');capReopen.style.display='none';};
+    function relRow(o,type,lbl){
+      return '<div class="rel-item '+type+'" data-id="'+o.id+'"><span class="rel-verb">'+VERB[type]+'</span> &nbsp;'+(o.label||'').replace(/\n/g,' ')+' <span style="color:var(--muted)">— '+lbl+'</span></div>';
+    }
+    function renderDetail(d){
+      var html = '<div class="d-kind" style="color:'+GROUPS[d.group].c+'">'+GROUPS[d.group].name+' · '+(d.kind||'')+'</div>';
+      html += '<div class="d-title">'+(d.label||'').replace(/\n/g,' ')+'</div>';
+      if(d.src) html += '<div class="d-src">Brought by <b>'+d.src+'</b></div>';
+      if(d.note) html += '<div class="d-note">'+d.note+'</div>';
+      if(d.use) html += '<div class="d-use"><h4>In the paper</h4><p>'+d.use+'</p></div>';
+      if(d.bridge) html += '<div class="d-bridge"><h4>How you connect the traditions</h4><p>'+d.bridge+'</p></div>';
+      var out=[], inc=[];
+      links.forEach(function(l){
+        if(l.s===d.id) out.push(relRow(byId[l.t], l.type, l.lbl));
+        if(l.t===d.id) inc.push(relRow(byId[l.s], l.type, l.lbl));
+      });
+      if(out.length) html += '<div class="d-rel"><h4>This concept →</h4>'+out.join('')+'</div>';
+      if(inc.length) html += '<div class="d-rel"><h4>→ This concept</h4>'+inc.join('')+'</div>';
+      detail.innerHTML = html;
+      detail.scrollTop = 0;
+      Array.prototype.forEach.call(detail.querySelectorAll('.rel-item'), function(el){
+        el.onclick=function(){ var t=byId[el.getAttribute('data-id')]; pinned=t.id; focusNode(t); };
+      });
+    }
 
-// About overlay
-const aboutEl=document.getElementById('about');
-document.getElementById('aboutBtn').onclick=()=>{aboutEl.classList.add('open');aboutEl.setAttribute('aria-hidden','false');};
-document.getElementById('aboutClose').onclick=()=>{aboutEl.classList.remove('open');aboutEl.setAttribute('aria-hidden','true');};
-aboutEl.onclick=e=>{if(e.target===aboutEl){aboutEl.classList.remove('open');aboutEl.setAttribute('aria-hidden','true');}};
-addEventListener('keydown',e=>{if(e.key==='Escape')aboutEl.classList.remove('open');});
+    function applyFilter(){
+      node.style('display',function(n){ return active[n.group]?null:'none'; });
+      link.style('display',function(l){ return (active[byId[l.s].group] && active[byId[l.t].group])?null:'none'; });
+      ltext.style('display',function(l){ return (active[byId[l.s].group] && active[byId[l.t].group])?null:'none'; });
+    }
 
-addEventListener('resize',()=>{
-  W=graphEl.clientWidth;H=graphEl.clientHeight;
-  svg.attr('viewBox',[0,0,W,H]);
-  sim.force('center',d3.forceCenter(W/2,H/2)); sim.alpha(.3).restart();
-});
+    document.getElementById('reset').onclick=function(){
+      Object.keys(GROUPS).forEach(function(k){ active[k]=true; });
+      Array.prototype.forEach.call(document.querySelectorAll('.chip'), function(c){ c.classList.remove('off'); });
+      applyFilter(); pinned=null; clearFocus();
+      svg.transition().duration(400).call(d3.zoom().transform, d3.zoomIdentity);
+      sim.alpha(0.4).restart();
+    };
+
+    // About overlay
+    var aboutEl=document.getElementById('about');
+    var ab=document.getElementById('aboutBtn'); if(ab) ab.onclick=function(){ aboutEl.classList.add('open'); };
+    var ac=document.getElementById('aboutClose'); if(ac) ac.onclick=function(){ aboutEl.classList.remove('open'); };
+    if(aboutEl) aboutEl.onclick=function(e){ if(e.target===aboutEl) aboutEl.classList.remove('open'); };
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape' && aboutEl) aboutEl.classList.remove('open'); });
+
+    // Caption show/hide
+    var capEl=document.getElementById('caption'), capReopen=document.getElementById('capReopen');
+    var cc=document.getElementById('capClose');
+    if(cc) cc.onclick=function(){ capEl.classList.add('hidden'); if(capReopen) capReopen.style.display='block'; };
+    if(capReopen) capReopen.onclick=function(){ capEl.classList.remove('hidden'); capReopen.style.display='none'; };
+
+    window.addEventListener('resize',function(){
+      W=graphEl.clientWidth||W; H=graphEl.clientHeight||H;
+      svg.attr('viewBox','0 0 '+W+' '+H);
+      sim.force('center', d3.forceCenter(W/2,H/2)); sim.alpha(0.2).restart();
+    });
+
+    clearFocus();
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot);
+  else boot();
+})();
+
 </script>
 </body>
 </html>
